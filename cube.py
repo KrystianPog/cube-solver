@@ -3,6 +3,7 @@ import copy
 import plotly.graph_objects as go
 import plotly.express as px
 from enum import Enum, IntEnum, auto
+import random
 
 
 class Face(IntEnum):
@@ -37,7 +38,6 @@ class Cube:
     def __init__(self, n=3):
         self.n = n
         self.state = self.make_cube_state(n)
-        # breakpoint()
 
     def make_cube_state(self, n=3):
         """Initialize cube state as a 3D array of face colors."""
@@ -214,18 +214,22 @@ class Cube:
 
         self.state = new_state
 
-    # TODO: fix U, D
     # silly goofy ahh implementation without 180 degrees turns and no move repetition
     # TODO: improve this
 
-    def generate_scramble(self, n_moves=20):
+    def generate_scramble(self, n_moves=20) -> list[tuple[Face, bool]]:
         """Generate a random scramble sequence."""
         scramble = []
         for _ in range(n_moves):
-            move = np.random.choice([Face.U, Face.D, Face.L, Face.R, Face.F, Face.B])
-            clockwise = np.random.choice([True, False])
+            move = random.choice([Face.U, Face.D, Face.L, Face.R, Face.F, Face.B])
+            clockwise = random.choice([True, False])
             scramble.append((move, clockwise))
         return scramble
+    
+    def execute_scramble(self, scramble: list[tuple[Face, bool]]):
+        """Execute a given scramble sequence."""
+        for move, clockwise in scramble:
+            self.apply_move(move.name, clockwise)
 
     def draw_cube(self):
         nones = np.array([[None] * self.n] * self.n)

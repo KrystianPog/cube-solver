@@ -24,7 +24,7 @@ app.layout = html.Div(
                 ),
             ]
         ),
-        html.Div("", style={"textAlign": "center", "fontSize": 16}),
+        html.Span(id="scramble-output", style={"textAlign": "center", "fontSize": 16}),
         dcc.Graph(id="cube-graph", figure=cube.draw_cube()),
         html.Div(
             [
@@ -52,6 +52,7 @@ app.layout = html.Div(
 
 @app.callback(
     Output("cube-graph", "figure"),
+    Output("scramble-output", "children"),
     Input("btn-U", "n_clicks"),
     Input("btn-Uprime", "n_clicks"),
     Input("btn-R", "n_clicks"),
@@ -65,7 +66,7 @@ app.layout = html.Div(
     Input("btn-B", "n_clicks"),
     Input("btn-Bprime", "n_clicks"),
     Input("btn-scramble", "n_clicks"),
-    # State("cube-graph", "figure")
+    State("input-scramble-length", "value"),
 )
 def update_cube(
     u_clicks,
@@ -81,6 +82,7 @@ def update_cube(
     b_clicks,
     bprime_clicks,
     scramble_clicks,
+    scramble_length
 ):
     ctx = dash.callback_context
     if "btn-U" == ctx.triggered_id:
@@ -107,7 +109,13 @@ def update_cube(
         cube.apply_move("B", clockwise=True)
     elif "btn-Bprime" == ctx.triggered_id:
         cube.apply_move("B", clockwise=False)
-    return cube.draw_cube()
+    elif "btn-scramble" == ctx.triggered_id:
+        scramble = cube.generate_scramble(scramble_length)
+        cube.execute_scramble(scramble)
+        scramble_str = " ".join(
+            [f'{move.name}{"" if clockwise else "'"}' for move, clockwise in scramble]
+        )
+    return cube.draw_cube(), scramble_str if "btn-scramble" == ctx.triggered_id else ""
 
 
 if __name__ == "__main__":
