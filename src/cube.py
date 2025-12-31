@@ -42,9 +42,11 @@ class Cube:
     def make_cube_state(self, n=3):
         """Initialize cube state as a 3D array of face colors."""
         # Order: U, D, L, R, F, B
-        state = []
-        for color in Color:
-            state.append(np.full((n, n), color.value))
+        state = np.zeros((6, self.n, self.n), dtype=int)
+
+        for i, color in enumerate(Color):
+            state[i] = color.value
+
         return state
 
     def rotate_face(self, face_array, clockwise=True):
@@ -231,7 +233,8 @@ class Cube:
         for move, clockwise in scramble:
             self.apply_move(move.name, clockwise)
 
-    def draw_cube(self):
+    def draw_cube_2D(self):
+        """"""
         nones = np.array([[None] * self.n] * self.n)
         row_1 = np.concatenate([nones, self.state[Face.U], nones, nones], axis=1)
         row_2 = np.concatenate(
@@ -260,4 +263,91 @@ class Cube:
         ).update_layout(coloraxis_showscale=False)
         fig.update_xaxes(showticklabels=False)
         fig.update_yaxes(showticklabels=False)
+        return fig
+
+    def create_square(self, center, u_vec, v_vec, color):
+        """Create a flat square in 3D space."""
+        corners = [
+            center - u_vec / 2 - v_vec / 2,
+            center + u_vec / 2 - v_vec / 2,
+            center + u_vec / 2 + v_vec / 2,
+            center - u_vec / 2 + v_vec / 2
+        ]
+        x, y, z = zip(*corners)
+
+        return go.Mesh3d(
+                    x=x, y=y, z=z,
+                    i=[0, 0], j=[1, 2], k=[2, 3],
+                    color=color,
+                    opacity=1.0,
+                    flatshading=True,
+                    showscale=False
+                    ), corners
+    
+    def create_border_lines(self, corners):
+        """Create black border lines for a square using Scatter3d."""
+        x, y, z = zip(*corners)
+        # Close the loop by repeating the first point
+        x += (x[0],)
+        y += (y[0],)
+        z += (z[0],)
+        return go.Scatter3d(
+                        x=x, y=y, z=z,
+                        mode='lines',
+                        line=dict(color='black', width=6),
+                        hoverinfo='none',
+                        showlegend=False
+                        )
+    
+    def draw_cube_3D(self):
+        """"""
+        color_map = {
+            0: "white",   # Up
+            1: "yellow",  # Down
+            2: "orange",  # Left
+            3: "red",     # Right
+            4: "green",   # Front
+            5: "blue"     # Back
+        }
+        
+        # Face definitions: (normal vector, u direction, v direction)
+        face_defs = {
+            0: (np.array([0, 0, 1]), np.array([1, 0, 0]), np.array([0, 1, 0])),    # Up
+            1: (np.array([0, 0, -1]), np.array([1, 0, 0]), np.array([0, -1, 0])),  # Down
+            2: (np.array([-1, 0, 0]), np.array([0, 1, 0]), np.array([0, 0, -1])),  # Left
+            3: (np.array([1, 0, 0]), np.array([0, -1, 0]), np.array([0, 0, -1])),  # Right
+            4: (np.array([0, 1, 0]), np.array([1, 0, 0]), np.array([0, 0, -1])),   # Front
+            5: (np.array([0, -1, 0]), np.array([-1, 0, 0]), np.array([0, 0, -1])), # Back
+        }
+
+        fig_data = []
+
+        # Build cube stickers and borders
+        for face in range(6):
+            normal, u_dir, v_dir = face_defs[face]
+            for i in range(self.n):
+                for j in range(self.n):
+                    offset_u = (i - (self.n - 1) / 2)
+                    offset_v = (j - (self.n - 1) / 2)
+                    center = normal * (self.n / 2) + u_dir * offset_u + v_dir * offset_v
+
+                    # Create sticker and get its corners
+                    sticker_mesh, corners = self.create_square(center, u_dir, v_dir, color_map[self.state[face, j, i]])
+                    fig_data.append(sticker_mesh)
+
+                    # Add black border lines
+                    fig_data.append(self.create_border_lines(corners))
+
+        # Create figure
+        fig = go.Figure(data=fig_data)
+        fig.update_layout(
+            scene=dict(
+                xaxis=dict(visible=False),
+                yaxis=dict(visible=False),
+                zaxis=dict(visible=False),
+                aspectmode='cube'
+            ),
+            margin=dict(l=0, r=0, t=0, b=0)
+        )
+
         return fig

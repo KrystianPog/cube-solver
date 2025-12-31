@@ -25,7 +25,7 @@ app.layout = html.Div(
             ]
         ),
         html.Span(id="scramble-output", style={"textAlign": "center", "fontSize": 16}),
-        dcc.Graph(id="cube-graph", figure=cube.draw_cube()),
+        dcc.Graph(id="cube-graph", figure=cube.draw_cube_3D()),
         html.Div(
             [
                 html.Button("U", id="btn-U", n_clicks=0),
@@ -115,7 +115,7 @@ def update_cube(
         scramble_str = " ".join(
             [f'{move.name}{"" if clockwise else "'"}' for move, clockwise in scramble]
         )
-    return cube.draw_cube(), scramble_str if "btn-scramble" == ctx.triggered_id else ""
+    return cube.draw_cube_3D(), scramble_str if "btn-scramble" == ctx.triggered_id else ""
 
 
 if __name__ == "__main__":
