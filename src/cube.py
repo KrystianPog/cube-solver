@@ -314,8 +314,8 @@ class Cube:
         face_defs = {
             0: (np.array([0, 0, 1]), np.array([1, 0, 0]), np.array([0, 1, 0])),    # Up
             1: (np.array([0, 0, -1]), np.array([1, 0, 0]), np.array([0, -1, 0])),  # Down
-            2: (np.array([-1, 0, 0]), np.array([0, 1, 0]), np.array([0, 0, -1])),  # Left
-            3: (np.array([1, 0, 0]), np.array([0, -1, 0]), np.array([0, 0, -1])),  # Right
+            2: (np.array([1, 0, 0]), np.array([0, -1, 0]), np.array([0, 0, -1])),  # Left
+            3: (np.array([-1, 0, 0]), np.array([0, 1, 0]), np.array([0, 0, -1])),  # Right
             4: (np.array([0, 1, 0]), np.array([1, 0, 0]), np.array([0, 0, -1])),   # Front
             5: (np.array([0, -1, 0]), np.array([-1, 0, 0]), np.array([0, 0, -1])), # Back
         }
@@ -327,7 +327,7 @@ class Cube:
             normal, u_dir, v_dir = face_defs[face]
             for i in range(self.n):
                 for j in range(self.n):
-                    offset_u = (i - (self.n - 1) / 2)
+                    offset_u = -(i - (self.n - 1) / 2)
                     offset_v = (j - (self.n - 1) / 2)
                     center = normal * (self.n / 2) + u_dir * offset_u + v_dir * offset_v
 
@@ -340,6 +340,7 @@ class Cube:
 
         # Create figure
         fig = go.Figure(data=fig_data)
+
         fig.update_layout(
             scene=dict(
                 xaxis=dict(visible=False),

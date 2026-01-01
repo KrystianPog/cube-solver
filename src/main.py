@@ -3,7 +3,7 @@ from cube import Cube
 import dash
 
 app = Dash(__name__)
-cube = Cube()
+cube = Cube(5)
 
 app.layout = html.Div(
     [
@@ -46,8 +46,21 @@ app.layout = html.Div(
                 html.Button("B'", id="btn-Bprime", n_clicks=0),
             ]
         ),
+        dcc.Store(id="camera-store"),
     ]
 )
+
+
+@app.callback(
+    Output("camera-store", "data"),
+    Input("cube-graph", "relayoutData"),
+    State("camera-store", "data"),
+    prevent_initial_call=True
+)
+def store_camera_state(relayout_data, current_camera):
+    if relayout_data and "scene.camera" in relayout_data:
+        return relayout_data["scene.camera"]
+    return current_camera
 
 
 @app.callback(
@@ -67,6 +80,7 @@ app.layout = html.Div(
     Input("btn-Bprime", "n_clicks"),
     Input("btn-scramble", "n_clicks"),
     State("input-scramble-length", "value"),
+    State("camera-store", "data"),
 )
 def update_cube(
     u_clicks,
@@ -82,7 +96,8 @@ def update_cube(
     b_clicks,
     bprime_clicks,
     scramble_clicks,
-    scramble_length
+    scramble_length,
+    camera_state,
 ):
     ctx = dash.callback_context
     if "btn-U" == ctx.triggered_id:
@@ -115,7 +130,11 @@ def update_cube(
         scramble_str = " ".join(
             [f'{move.name}{"" if clockwise else "'"}' for move, clockwise in scramble]
         )
-    return cube.draw_cube_3D(), scramble_str if "btn-scramble" == ctx.triggered_id else ""
+    fig = cube.draw_cube_3D()
+    if camera_state:
+        fig.update_layout(scene_camera=camera_state)
+
+    return fig, scramble_str if "btn-scramble" == ctx.triggered_id else ""
 
 
 if __name__ == "__main__":
