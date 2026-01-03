@@ -2,261 +2,300 @@ import numpy as np
 import copy
 import plotly.graph_objects as go
 import plotly.express as px
-from enum import Enum, IntEnum, auto
-import random
 
-
-class Face(IntEnum):
-    U = 0
-    D = 1
-    L = 2
-    R = 3
-    F = 4
-    B = 5
-
-
-class Color(Enum):
-    WHITE = 0
-    YELLOW = auto()
-    ORANGE = auto()
-    RED = auto()
-    GREEN = auto()
-    BLUE = auto()
-
-
-COL_TO_RGB = {
-    Color.WHITE: "rgb(255, 255, 255)",
-    Color.YELLOW: "rgb(255, 255, 0)",
-    Color.ORANGE: "rgb(255, 165, 0)",
-    Color.RED: "rgb(255, 0, 0)",
-    Color.GREEN: "rgb(0, 255, 0)",
-    Color.BLUE: "rgb(0, 0, 255)",
-}
+from numpy.typing import NDArray
 
 
 class Cube:
-    def __init__(self, n=3):
-        self.n = n
-        self.state = self.make_cube_state(n)
+    def __init__(self, n: int = 3) -> None:
+        """Initialize a Cube.
 
-    def make_cube_state(self, n=3):
+        Parameters
+        ----------
+        n : int
+            Number of cube layers.
+        """
+        self.n = n
+        self.state = self.make_cube_state()
+        self.faces = {
+            "U": 0,
+            "D": 1,
+            "L": 2,
+            "R": 3,
+            "F": 4,
+            "B": 5,
+        }
+        self.color = {
+            0: "white",
+            1: "yellow",
+            2: "orange",
+            3: "red",
+            4: "green",
+            5: "blue",
+        }
+        self.color_to_rgb = {
+            "white": "rgb(255, 255, 255)",
+            "yellow": "rgb(255, 255, 0)",
+            "orange": "rgb(255, 165, 0)",
+            "red": "rgb(255, 0, 0)",
+            "green": "rgb(0, 255, 0)",
+            "blue": "rgb(0, 0, 255)",
+        }
+
+    def make_cube_state(self) -> NDArray[np.uint8]:
         """Initialize cube state as a 3D array of face colors."""
         # Order: U, D, L, R, F, B
-        state = np.zeros((6, self.n, self.n), dtype=int)
+        state = np.zeros((6, self.n, self.n), dtype=np.uint8)
 
-        for i, color in enumerate(Color):
-            state[i] = color.value
+        for i in range(6):
+            state[i] = i
 
         return state
 
-    def rotate_face(self, face_array, clockwise=True):
+    def rotate_face(self, face: str, clockwise: bool) -> None:
         """Rotate a face 90 degrees."""
-        return np.rot90(face_array, -1 if clockwise else 1)
+        self.state[self.faces[face]] = np.rot90(self.state[self.faces[face]], -1 if clockwise else 1)
 
-    def apply_move(self, move, clockwise=True):
-        """Apply a single face rotation to the cube state."""
+    def rotate_edge(self, edge: str, clockwise: bool) -> None:
+        """Rotate an edge 90 degrees."""
         new_state = copy.deepcopy(self.state)
 
-        if move == "U":
-            new_state[Face.U] = self.rotate_face(new_state[Face.U], clockwise)
+        if edge == "U":
             if clockwise:
                 (
-                    new_state[Face.F][0],
-                    new_state[Face.R][0],
-                    new_state[Face.B][0],
-                    new_state[Face.L][0],
+                    new_state[self.faces["F"]][0],
+                    new_state[self.faces["R"]][0],
+                    new_state[self.faces["B"]][0],
+                    new_state[self.faces["L"]][0],
                 ) = (
-                    self.state[Face.R][0],
-                    self.state[Face.B][0],
-                    self.state[Face.L][0],
-                    self.state[Face.F][0],
+                    self.state[self.faces["R"]][0],
+                    self.state[self.faces["B"]][0],
+                    self.state[self.faces["L"]][0],
+                    self.state[self.faces["F"]][0],
                 )
             else:
                 (
-                    new_state[Face.F][0],
-                    new_state[Face.R][0],
-                    new_state[Face.B][0],
-                    new_state[Face.L][0],
+                    new_state[self.faces["F"]][0],
+                    new_state[self.faces["R"]][0],
+                    new_state[self.faces["B"]][0],
+                    new_state[self.faces["L"]][0],
                 ) = (
-                    self.state[Face.L][0],
-                    self.state[Face.F][0],
-                    self.state[Face.R][0],
-                    self.state[Face.B][0],
+                    self.state[self.faces["L"]][0],
+                    self.state[self.faces["F"]][0],
+                    self.state[self.faces["R"]][0],
+                    self.state[self.faces["B"]][0],
                 )
-        elif move == "D":
-            new_state[Face.D] = self.rotate_face(new_state[Face.D], clockwise)
+        elif edge == "D":
             if clockwise:
                 (
-                    new_state[Face.F][-1],
-                    new_state[Face.R][-1],
-                    new_state[Face.B][-1],
-                    new_state[Face.L][-1],
+                    new_state[self.faces["F"]][-1],
+                    new_state[self.faces["R"]][-1],
+                    new_state[self.faces["B"]][-1],
+                    new_state[self.faces["L"]][-1],
                 ) = (
-                    self.state[Face.L][-1],
-                    self.state[Face.F][-1],
-                    self.state[Face.R][-1],
-                    self.state[Face.B][-1],
+                    self.state[self.faces["L"]][-1],
+                    self.state[self.faces["F"]][-1],
+                    self.state[self.faces["R"]][-1],
+                    self.state[self.faces["B"]][-1],
                 )
             else:
                 (
-                    new_state[Face.F][-1],
-                    new_state[Face.R][-1],
-                    new_state[Face.B][-1],
-                    new_state[Face.L][-1],
+                    new_state[self.faces["F"]][-1],
+                    new_state[self.faces["R"]][-1],
+                    new_state[self.faces["B"]][-1],
+                    new_state[self.faces["L"]][-1],
                 ) = (
-                    self.state[Face.R][-1],
-                    self.state[Face.B][-1],
-                    self.state[Face.L][-1],
-                    self.state[Face.F][-1],
+                    self.state[self.faces["R"]][-1],
+                    self.state[self.faces["B"]][-1],
+                    self.state[self.faces["L"]][-1],
+                    self.state[self.faces["F"]][-1],
                 )
-        elif move == "L":
-            new_state[Face.L] = self.rotate_face(new_state[Face.L], clockwise)
+        elif edge == "L":
             if clockwise:
                 (
-                    new_state[Face.U][:, 0],
-                    new_state[Face.F][:, 0],
-                    new_state[Face.D][:, 0],
-                    new_state[Face.B][:, -1],
+                    new_state[self.faces["U"]][:, 0],
+                    new_state[self.faces["F"]][:, 0],
+                    new_state[self.faces["D"]][:, 0],
+                    new_state[self.faces["B"]][:, -1],
                 ) = (
-                    self.state[Face.B][:, -1][::-1],
-                    self.state[Face.U][:, 0],
-                    self.state[Face.F][:, 0],
-                    self.state[Face.D][:, 0][::-1],
+                    self.state[self.faces["B"]][:, -1][::-1],
+                    self.state[self.faces["U"]][:, 0],
+                    self.state[self.faces["F"]][:, 0],
+                    self.state[self.faces["D"]][:, 0][::-1],
                 )
             else:
                 (
-                    new_state[Face.U][:, 0],
-                    new_state[Face.F][:, 0],
-                    new_state[Face.D][:, 0],
-                    new_state[Face.B][:, -1],
+                    new_state[self.faces["U"]][:, 0],
+                    new_state[self.faces["F"]][:, 0],
+                    new_state[self.faces["D"]][:, 0],
+                    new_state[self.faces["B"]][:, -1],
                 ) = (
-                    self.state[Face.F][:, 0],
-                    self.state[Face.D][:, 0],
-                    self.state[Face.B][:, -1][::-1],
-                    self.state[Face.U][:, 0][::-1],
+                    self.state[self.faces["F"]][:, 0],
+                    self.state[self.faces["D"]][:, 0],
+                    self.state[self.faces["B"]][:, -1][::-1],
+                    self.state[self.faces["U"]][:, 0][::-1],
                 )
-        elif move == "R":
-            new_state[Face.R] = self.rotate_face(new_state[Face.R], clockwise)
+        elif edge == "R":
             if clockwise:
                 (
-                    new_state[Face.U][:, -1],
-                    new_state[Face.F][:, -1],
-                    new_state[Face.D][:, -1],
-                    new_state[Face.B][:, 0],
+                    new_state[self.faces["U"]][:, -1],
+                    new_state[self.faces["F"]][:, -1],
+                    new_state[self.faces["D"]][:, -1],
+                    new_state[self.faces["B"]][:, 0],
                 ) = (
-                    self.state[Face.F][:, -1],
-                    self.state[Face.D][:, -1],
-                    self.state[Face.B][:, 0][::-1],
-                    self.state[Face.U][:, -1][::-1],
+                    self.state[self.faces["F"]][:, -1],
+                    self.state[self.faces["D"]][:, -1],
+                    self.state[self.faces["B"]][:, 0][::-1],
+                    self.state[self.faces["U"]][:, -1][::-1],
                 )
             else:
                 (
-                    new_state[Face.U][:, -1],
-                    new_state[Face.F][:, -1],
-                    new_state[Face.D][:, -1],
-                    new_state[Face.B][:, 0],
+                    new_state[self.faces["U"]][:, -1],
+                    new_state[self.faces["F"]][:, -1],
+                    new_state[self.faces["D"]][:, -1],
+                    new_state[self.faces["B"]][:, 0],
                 ) = (
-                    self.state[Face.B][:, 0][::-1],
-                    self.state[Face.U][:, -1],
-                    self.state[Face.F][:, -1],
-                    self.state[Face.D][:, -1][::-1],
+                    self.state[self.faces["B"]][:, 0][::-1],
+                    self.state[self.faces["U"]][:, -1],
+                    self.state[self.faces["F"]][:, -1],
+                    self.state[self.faces["D"]][:, -1][::-1],
                 )
-        elif move == "F":
-            new_state[Face.F] = self.rotate_face(new_state[Face.F], clockwise)
+        elif edge == "F":
             if clockwise:
                 (
-                    new_state[Face.U][-1, :],
-                    new_state[Face.R][:, 0],
-                    new_state[Face.D][0, :],
-                    new_state[Face.L][:, -1],
+                    new_state[self.faces["U"]][-1, :],
+                    new_state[self.faces["R"]][:, 0],
+                    new_state[self.faces["D"]][0, :],
+                    new_state[self.faces["L"]][:, -1],
                 ) = (
-                    self.state[Face.L][:, -1][::-1],
-                    self.state[Face.U][-1, :],
-                    self.state[Face.R][:, 0][::-1],
-                    self.state[Face.D][0, :],
+                    self.state[self.faces["L"]][:, -1][::-1],
+                    self.state[self.faces["U"]][-1, :],
+                    self.state[self.faces["R"]][:, 0][::-1],
+                    self.state[self.faces["D"]][0, :],
                 )
             else:
                 (
-                    new_state[Face.U][-1, :],
-                    new_state[Face.R][:, 0],
-                    new_state[Face.D][0, :],
-                    new_state[Face.L][:, -1],
+                    new_state[self.faces["U"]][-1, :],
+                    new_state[self.faces["R"]][:, 0],
+                    new_state[self.faces["D"]][0, :],
+                    new_state[self.faces["L"]][:, -1],
                 ) = (
-                    self.state[Face.R][:, 0],
-                    self.state[Face.D][0, :][::-1],
-                    self.state[Face.L][:, -1],
-                    self.state[Face.U][-1, :][::-1],
+                    self.state[self.faces["R"]][:, 0],
+                    self.state[self.faces["D"]][0, :][::-1],
+                    self.state[self.faces["L"]][:, -1],
+                    self.state[self.faces["U"]][-1, :][::-1],
                 )
-        elif move == "B":
-            new_state[Face.B] = self.rotate_face(new_state[Face.B], clockwise)
+        elif edge == "B":
             if clockwise:
                 (
-                    new_state[Face.U][0, :],
-                    new_state[Face.R][:, -1],
-                    new_state[Face.D][-1, :],
-                    new_state[Face.L][:, 0],
+                    new_state[self.faces["U"]][0, :],
+                    new_state[self.faces["R"]][:, -1],
+                    new_state[self.faces["D"]][-1, :],
+                    new_state[self.faces["L"]][:, 0],
                 ) = (
-                    self.state[Face.R][:, -1],
-                    self.state[Face.D][-1, :][::-1],
-                    self.state[Face.L][:, 0],
-                    self.state[Face.U][0, :][::-1],
+                    self.state[self.faces["R"]][:, -1],
+                    self.state[self.faces["D"]][-1, :][::-1],
+                    self.state[self.faces["L"]][:, 0],
+                    self.state[self.faces["U"]][0, :][::-1],
                 )
             else:
                 (
-                    new_state[Face.U][0, :],
-                    new_state[Face.R][:, -1],
-                    new_state[Face.D][-1, :],
-                    new_state[Face.L][:, 0],
+                    new_state[self.faces["U"]][0, :],
+                    new_state[self.faces["R"]][:, -1],
+                    new_state[self.faces["D"]][-1, :],
+                    new_state[self.faces["L"]][:, 0],
                 ) = (
-                    self.state[Face.L][:, 0][::-1],
-                    self.state[Face.U][0, :],
-                    self.state[Face.R][:, -1][::-1],
-                    self.state[Face.D][-1, :],
+                    self.state[self.faces["L"]][:, 0][::-1],
+                    self.state[self.faces["U"]][0, :],
+                    self.state[self.faces["R"]][:, -1][::-1],
+                    self.state[self.faces["D"]][-1, :],
                 )
 
         self.state = new_state
 
-    # silly goofy ahh implementation without 180 degrees turns and no move repetition
-    # TODO: improve this
+        # TODO: add wide moves
 
-    def generate_scramble(self, n_moves=20) -> list[tuple[Face, bool]]:
+    def apply_move(self, move: str) -> None:
+        """Apply a single face rotation to the cube state."""
+        if move.endswith("2"):
+            self.apply_move(move[:-1])
+            self.apply_move(move[:-1])
+
+        if move.endswith("'"):
+            edge = move[:-1]
+            clockwise = False
+
+        else:
+            edge = move
+            clockwise = True
+
+        face = ''.join(char for char in edge if char.isupper())
+
+        self.rotate_face(face, clockwise)
+        self.rotate_edge(edge, clockwise)
+
+    def generate_scramble(self, n_moves: int = 20) -> list[str]:
         """Generate a random scramble sequence."""
-        scramble = []
-        for _ in range(n_moves):
-            move = random.choice([Face.U, Face.D, Face.L, Face.R, Face.F, Face.B])
-            clockwise = random.choice([True, False])
-            scramble.append((move, clockwise))
+        possible_moves = [
+            "F",
+            "R",
+            "U",
+            "B",
+            "L",
+            "D",
+            "F'",
+            "R'",
+            "U'",
+            "B'",
+            "L'",
+            "D'",
+            "F2",
+            "R2",
+            "U2",
+            "B2",
+            "L2",
+            "D2",
+        ]
+
+        if self.n > 3:
+            # TODO: add possible wide moves
+            # wide_moves = []
+            # possible_moves.append()
+            pass
+
+        scramble = np.random.choice(possible_moves, size=n_moves)
+
         return scramble
     
-    def execute_scramble(self, scramble: list[tuple[Face, bool]]):
+    def execute_scramble(self, scramble: list[str]) -> None:
         """Execute a given scramble sequence."""
-        for move, clockwise in scramble:
-            self.apply_move(move.name, clockwise)
+        for move in scramble:
+            self.apply_move(move)
 
     def draw_cube_2D(self):
-        """"""
+        """Create a 2D cube visualisation."""
         nones = np.array([[None] * self.n] * self.n)
-        row_1 = np.concatenate([nones, self.state[Face.U], nones, nones], axis=1)
+        row_1 = np.concatenate([nones, self.state[self.faces["U"]], nones, nones], axis=1)
         row_2 = np.concatenate(
             [
-                self.state[Face.L],
-                self.state[Face.F],
-                self.state[Face.R],
-                self.state[Face.B],
+                self.state[self.faces["L"]],
+                self.state[self.faces["F"]],
+                self.state[self.faces["R"]],
+                self.state[self.faces["B"]],
             ],
             axis=1,
         )
-        row_3 = np.concatenate([nones, self.state[Face.D], nones, nones], axis=1)
+        row_3 = np.concatenate([nones, self.state[self.faces["D"]], nones, nones], axis=1)
         net = np.concatenate([row_1, row_2, row_3], axis=0)
         fig = px.imshow(
             net,
             color_continuous_scale=[
-                COL_TO_RGB[Color.WHITE],
-                COL_TO_RGB[Color.YELLOW],
-                COL_TO_RGB[Color.ORANGE],
-                COL_TO_RGB[Color.RED],
-                COL_TO_RGB[Color.GREEN],
-                COL_TO_RGB[Color.BLUE],
+                self.color_to_rgb[self.color[0]],
+                self.color_to_rgb[self.color[1]],
+                self.color_to_rgb[self.color[2]],
+                self.color_to_rgb[self.color[3]],
+                self.color_to_rgb[self.color[4]],
+                self.color_to_rgb[self.color[5]],
             ],
             zmin=0,
             zmax=5,
@@ -300,16 +339,7 @@ class Cube:
                         )
     
     def draw_cube_3D(self):
-        """"""
-        color_map = {
-            0: "white",   # Up
-            1: "yellow",  # Down
-            2: "orange",  # Left
-            3: "red",     # Right
-            4: "green",   # Front
-            5: "blue"     # Back
-        }
-        
+        """Create a 3D cube visualisation."""
         # Face definitions: (normal vector, u direction, v direction)
         face_defs = {
             0: (np.array([0, 0, 1]), np.array([1, 0, 0]), np.array([0, 1, 0])),    # Up
@@ -332,7 +362,7 @@ class Cube:
                     center = normal * (self.n / 2) + u_dir * offset_u + v_dir * offset_v
 
                     # Create sticker and get its corners
-                    sticker_mesh, corners = self.create_square(center, u_dir, v_dir, color_map[self.state[face, j, i]])
+                    sticker_mesh, corners = self.create_square(center, u_dir, v_dir, self.color_to_rgb[self.color[self.state[face, j, i]]])
                     fig_data.append(sticker_mesh)
 
                     # Add black border lines
