@@ -221,6 +221,8 @@ class Cube:
             self.apply_move(move[:-1])
             self.apply_move(move[:-1])
 
+            return None
+
         if move.endswith("'"):
             edge = move[:-1]
             clockwise = False
@@ -229,7 +231,7 @@ class Cube:
             edge = move
             clockwise = True
 
-        face = ''.join(char for char in edge if char.isupper())
+        face = "".join(char for char in edge if char.isupper())
 
         self.rotate_face(face, clockwise)
         self.rotate_edge(edge, clockwise)
