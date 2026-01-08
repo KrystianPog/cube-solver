@@ -45,7 +45,7 @@ class Cube:
     def make_cube_state(self) -> NDArray[np.uint8]:
         """Initialize cube state as a 3D array of face colors."""
         # Order: U, D, L, R, F, B
-        state = np.zeros((6, self.n, self.n), dtype=np.uint8)
+        state = np.empty((6, self.n, self.n), dtype=np.uint8)
 
         for i in range(6):
             state[i] = i
@@ -56,164 +56,174 @@ class Cube:
         """Rotate a face 90 degrees."""
         self.state[self.faces[face]] = np.rot90(self.state[self.faces[face]], -1 if clockwise else 1)
 
-    def rotate_edge(self, edge: str, clockwise: bool) -> None:
+    def rotate_edge(self, face: str, number_of_edges: int, clockwise: bool) -> None:
         """Rotate an edge 90 degrees."""
         new_state = copy.deepcopy(self.state)
 
-        if edge == "U":
+        if face == "U":
             if clockwise:
-                (
-                    new_state[self.faces["F"]][0],
-                    new_state[self.faces["R"]][0],
-                    new_state[self.faces["B"]][0],
-                    new_state[self.faces["L"]][0],
-                ) = (
-                    self.state[self.faces["R"]][0],
-                    self.state[self.faces["B"]][0],
-                    self.state[self.faces["L"]][0],
-                    self.state[self.faces["F"]][0],
-                )
+                for edge in range(number_of_edges):
+                    (
+                        new_state[self.faces["F"]][edge],
+                        new_state[self.faces["R"]][edge],
+                        new_state[self.faces["B"]][edge],
+                        new_state[self.faces["L"]][edge],
+                    ) = (
+                        self.state[self.faces["R"]][edge],
+                        self.state[self.faces["B"]][edge],
+                        self.state[self.faces["L"]][edge],
+                        self.state[self.faces["F"]][edge],
+                    )
             else:
-                (
-                    new_state[self.faces["F"]][0],
-                    new_state[self.faces["R"]][0],
-                    new_state[self.faces["B"]][0],
-                    new_state[self.faces["L"]][0],
-                ) = (
-                    self.state[self.faces["L"]][0],
-                    self.state[self.faces["F"]][0],
-                    self.state[self.faces["R"]][0],
-                    self.state[self.faces["B"]][0],
-                )
-        elif edge == "D":
+                for edge in range(number_of_edges):
+                    (
+                        new_state[self.faces["F"]][edge],
+                        new_state[self.faces["R"]][edge],
+                        new_state[self.faces["B"]][edge],
+                        new_state[self.faces["L"]][edge],
+                    ) = (
+                        self.state[self.faces["L"]][edge],
+                        self.state[self.faces["F"]][edge],
+                        self.state[self.faces["R"]][edge],
+                        self.state[self.faces["B"]][edge],
+                    )
+        elif face == "D":
             if clockwise:
-                (
-                    new_state[self.faces["F"]][-1],
-                    new_state[self.faces["R"]][-1],
-                    new_state[self.faces["B"]][-1],
-                    new_state[self.faces["L"]][-1],
-                ) = (
-                    self.state[self.faces["L"]][-1],
-                    self.state[self.faces["F"]][-1],
-                    self.state[self.faces["R"]][-1],
-                    self.state[self.faces["B"]][-1],
-                )
+                for edge in range(number_of_edges):
+                    (
+                        new_state[self.faces["F"]][-(edge + 1)],
+                        new_state[self.faces["R"]][-(edge + 1)],
+                        new_state[self.faces["B"]][-(edge + 1)],
+                        new_state[self.faces["L"]][-(edge + 1)],
+                    ) = (
+                        self.state[self.faces["L"]][-(edge + 1)],
+                        self.state[self.faces["F"]][-(edge + 1)],
+                        self.state[self.faces["R"]][-(edge + 1)],
+                        self.state[self.faces["B"]][-(edge + 1)],
+                    )
             else:
-                (
-                    new_state[self.faces["F"]][-1],
-                    new_state[self.faces["R"]][-1],
-                    new_state[self.faces["B"]][-1],
-                    new_state[self.faces["L"]][-1],
-                ) = (
-                    self.state[self.faces["R"]][-1],
-                    self.state[self.faces["B"]][-1],
-                    self.state[self.faces["L"]][-1],
-                    self.state[self.faces["F"]][-1],
-                )
-        elif edge == "L":
+                for edge in range(number_of_edges):
+                    (
+                        new_state[self.faces["F"]][-(edge + 1)],
+                        new_state[self.faces["R"]][-(edge + 1)],
+                        new_state[self.faces["B"]][-(edge + 1)],
+                        new_state[self.faces["L"]][-(edge + 1)],
+                    ) = (
+                        self.state[self.faces["R"]][-(edge + 1)],
+                        self.state[self.faces["B"]][-(edge + 1)],
+                        self.state[self.faces["L"]][-(edge + 1)],
+                        self.state[self.faces["F"]][-(edge + 1)],
+                    )
+        elif face == "L":
             if clockwise:
-                (
-                    new_state[self.faces["U"]][:, 0],
-                    new_state[self.faces["F"]][:, 0],
-                    new_state[self.faces["D"]][:, 0],
-                    new_state[self.faces["B"]][:, -1],
-                ) = (
-                    self.state[self.faces["B"]][:, -1][::-1],
-                    self.state[self.faces["U"]][:, 0],
-                    self.state[self.faces["F"]][:, 0],
-                    self.state[self.faces["D"]][:, 0][::-1],
-                )
+                for edge in range(number_of_edges):
+                    (
+                        new_state[self.faces["U"]][:, edge],
+                        new_state[self.faces["F"]][:, edge],
+                        new_state[self.faces["D"]][:, edge],
+                        new_state[self.faces["B"]][:, -(edge + 1)],
+                    ) = (
+                        self.state[self.faces["B"]][:, -(edge + 1)][::-1],
+                        self.state[self.faces["U"]][:, edge],
+                        self.state[self.faces["F"]][:, edge],
+                        self.state[self.faces["D"]][:, edge][::-1],
+                    )
             else:
-                (
-                    new_state[self.faces["U"]][:, 0],
-                    new_state[self.faces["F"]][:, 0],
-                    new_state[self.faces["D"]][:, 0],
-                    new_state[self.faces["B"]][:, -1],
-                ) = (
-                    self.state[self.faces["F"]][:, 0],
-                    self.state[self.faces["D"]][:, 0],
-                    self.state[self.faces["B"]][:, -1][::-1],
-                    self.state[self.faces["U"]][:, 0][::-1],
-                )
-        elif edge == "R":
+                for edge in range(number_of_edges):
+                    (
+                        new_state[self.faces["U"]][:, edge],
+                        new_state[self.faces["F"]][:, edge],
+                        new_state[self.faces["D"]][:, edge],
+                        new_state[self.faces["B"]][:, -(edge + 1)],
+                    ) = (
+                        self.state[self.faces["F"]][:, edge],
+                        self.state[self.faces["D"]][:, edge],
+                        self.state[self.faces["B"]][:, -(edge + 1)][::-1],
+                        self.state[self.faces["U"]][:, edge][::-1],
+                    )
+        elif face == "R":
             if clockwise:
-                (
-                    new_state[self.faces["U"]][:, -1],
-                    new_state[self.faces["F"]][:, -1],
-                    new_state[self.faces["D"]][:, -1],
-                    new_state[self.faces["B"]][:, 0],
-                ) = (
-                    self.state[self.faces["F"]][:, -1],
-                    self.state[self.faces["D"]][:, -1],
-                    self.state[self.faces["B"]][:, 0][::-1],
-                    self.state[self.faces["U"]][:, -1][::-1],
-                )
+                for edge in range(number_of_edges):
+                    (
+                        new_state[self.faces["U"]][:, -(edge + 1)],
+                        new_state[self.faces["F"]][:, -(edge + 1)],
+                        new_state[self.faces["D"]][:, -(edge + 1)],
+                        new_state[self.faces["B"]][:, edge],
+                    ) = (
+                        self.state[self.faces["F"]][:, -(edge + 1)],
+                        self.state[self.faces["D"]][:, -(edge + 1)],
+                        self.state[self.faces["B"]][:, edge][::-1],
+                        self.state[self.faces["U"]][:, -(edge + 1)][::-1],
+                    )
             else:
-                (
-                    new_state[self.faces["U"]][:, -1],
-                    new_state[self.faces["F"]][:, -1],
-                    new_state[self.faces["D"]][:, -1],
-                    new_state[self.faces["B"]][:, 0],
-                ) = (
-                    self.state[self.faces["B"]][:, 0][::-1],
-                    self.state[self.faces["U"]][:, -1],
-                    self.state[self.faces["F"]][:, -1],
-                    self.state[self.faces["D"]][:, -1][::-1],
-                )
-        elif edge == "F":
+                for edge in range(number_of_edges):
+                    (
+                        new_state[self.faces["U"]][:, -(edge + 1)],
+                        new_state[self.faces["F"]][:, -(edge + 1)],
+                        new_state[self.faces["D"]][:, -(edge + 1)],
+                        new_state[self.faces["B"]][:, edge],
+                    ) = (
+                        self.state[self.faces["B"]][:, edge][::-1],
+                        self.state[self.faces["U"]][:, -(edge + 1)],
+                        self.state[self.faces["F"]][:, -(edge + 1)],
+                        self.state[self.faces["D"]][:, -(edge + 1)][::-1],
+                    )
+        elif face == "F":
             if clockwise:
-                (
-                    new_state[self.faces["U"]][-1, :],
-                    new_state[self.faces["R"]][:, 0],
-                    new_state[self.faces["D"]][0, :],
-                    new_state[self.faces["L"]][:, -1],
-                ) = (
-                    self.state[self.faces["L"]][:, -1][::-1],
-                    self.state[self.faces["U"]][-1, :],
-                    self.state[self.faces["R"]][:, 0][::-1],
-                    self.state[self.faces["D"]][0, :],
-                )
+                for edge in range(number_of_edges):
+                    (
+                        new_state[self.faces["U"]][-(edge + 1), :],
+                        new_state[self.faces["R"]][:, edge],
+                        new_state[self.faces["D"]][edge, :],
+                        new_state[self.faces["L"]][:, -(edge + 1)],
+                    ) = (
+                        self.state[self.faces["L"]][:, -(edge + 1)][::-1],
+                        self.state[self.faces["U"]][-(edge + 1), :],
+                        self.state[self.faces["R"]][:, edge][::-1],
+                        self.state[self.faces["D"]][edge, :],
+                    )
             else:
-                (
-                    new_state[self.faces["U"]][-1, :],
-                    new_state[self.faces["R"]][:, 0],
-                    new_state[self.faces["D"]][0, :],
-                    new_state[self.faces["L"]][:, -1],
-                ) = (
-                    self.state[self.faces["R"]][:, 0],
-                    self.state[self.faces["D"]][0, :][::-1],
-                    self.state[self.faces["L"]][:, -1],
-                    self.state[self.faces["U"]][-1, :][::-1],
-                )
-        elif edge == "B":
+                for edge in range(number_of_edges):
+                    (
+                        new_state[self.faces["U"]][-(edge + 1), :],
+                        new_state[self.faces["R"]][:, edge],
+                        new_state[self.faces["D"]][edge, :],
+                        new_state[self.faces["L"]][:, -(edge + 1)],
+                    ) = (
+                        self.state[self.faces["R"]][:, edge],
+                        self.state[self.faces["D"]][edge, :][::-1],
+                        self.state[self.faces["L"]][:, -(edge + 1)],
+                        self.state[self.faces["U"]][-(edge + 1), :][::-1],
+                    )
+        elif face == "B":
             if clockwise:
-                (
-                    new_state[self.faces["U"]][0, :],
-                    new_state[self.faces["R"]][:, -1],
-                    new_state[self.faces["D"]][-1, :],
-                    new_state[self.faces["L"]][:, 0],
-                ) = (
-                    self.state[self.faces["R"]][:, -1],
-                    self.state[self.faces["D"]][-1, :][::-1],
-                    self.state[self.faces["L"]][:, 0],
-                    self.state[self.faces["U"]][0, :][::-1],
-                )
+                for edge in range(number_of_edges):
+                    (
+                        new_state[self.faces["U"]][edge, :],
+                        new_state[self.faces["R"]][:, -(edge + 1)],
+                        new_state[self.faces["D"]][-(edge + 1), :],
+                        new_state[self.faces["L"]][:, edge],
+                    ) = (
+                        self.state[self.faces["R"]][:, -(edge + 1)],
+                        self.state[self.faces["D"]][-(edge + 1), :][::-1],
+                        self.state[self.faces["L"]][:, edge],
+                        self.state[self.faces["U"]][edge, :][::-1],
+                    )
             else:
-                (
-                    new_state[self.faces["U"]][0, :],
-                    new_state[self.faces["R"]][:, -1],
-                    new_state[self.faces["D"]][-1, :],
-                    new_state[self.faces["L"]][:, 0],
-                ) = (
-                    self.state[self.faces["L"]][:, 0][::-1],
-                    self.state[self.faces["U"]][0, :],
-                    self.state[self.faces["R"]][:, -1][::-1],
-                    self.state[self.faces["D"]][-1, :],
-                )
+                for edge in range(number_of_edges):
+                    (
+                        new_state[self.faces["U"]][edge, :],
+                        new_state[self.faces["R"]][:, -(edge + 1)],
+                        new_state[self.faces["D"]][-(edge + 1), :],
+                        new_state[self.faces["L"]][:, edge],
+                    ) = (
+                        self.state[self.faces["L"]][:, edge][::-1],
+                        self.state[self.faces["U"]][edge, :],
+                        self.state[self.faces["R"]][:, -(edge + 1)][::-1],
+                        self.state[self.faces["D"]][-(edge + 1), :],
+                    )
 
         self.state = new_state
-
-        # TODO: add wide moves
 
     def apply_move(self, move: str) -> None:
         """Apply a single face rotation to the cube state."""
@@ -224,17 +234,22 @@ class Cube:
             return None
 
         if move.endswith("'"):
-            edge = move[:-1]
             clockwise = False
 
         else:
-            edge = move
             clockwise = True
 
-        face = "".join(char for char in edge if char.isupper())
+        number_of_edges = 1
+        if "w" in move:
+            number_of_edges = 2
+
+        if move.startswith("3"):
+            number_of_edges = 3
+
+        face = "".join(char for char in move if char.isupper())
 
         self.rotate_face(face, clockwise)
-        self.rotate_edge(edge, clockwise)
+        self.rotate_edge(face, number_of_edges, clockwise)
 
     def generate_scramble(self, n_moves: int = 20) -> list[str]:
         """Generate a random scramble sequence."""
@@ -260,10 +275,50 @@ class Cube:
         ]
 
         if self.n > 3:
-            # TODO: add possible wide moves
-            # wide_moves = []
-            # possible_moves.append()
-            pass
+            two_layer_moves = [
+                "Fw",
+                "Rw",
+                "Uw",
+                "Bw",
+                "Lw",
+                "Dw",
+                "Fw'",
+                "Rw'",
+                "Uw'",
+                "Bw'",
+                "Lw'",
+                "Dw'",
+                "Fw2",
+                "Rw2",
+                "Uw2",
+                "Bw2",
+                "Lw2",
+                "Dw2",
+            ]
+            possible_moves.extend(two_layer_moves)
+
+        if self.n > 5:
+            three_layer_moves = [
+                "3Fw",
+                "3Rw",
+                "3Uw",
+                "3Bw",
+                "3Lw",
+                "3Dw",
+                "3Fw'",
+                "3Rw'",
+                "3Uw'",
+                "3Bw'",
+                "3Lw'",
+                "3Dw'",
+                "3Fw2",
+                "3Rw2",
+                "3Uw2",
+                "3Bw2",
+                "3Lw2",
+                "3Dw2",
+            ]
+            possible_moves.extend(three_layer_moves)
 
         scramble = np.random.choice(possible_moves, size=n_moves)
 
