@@ -1,18 +1,39 @@
-import numpy as np
 import copy
-import plotly.graph_objects as go
+import numpy as np
 import plotly.express as px
+import plotly.graph_objects as go
 
 from numpy.typing import NDArray
+from plotly.graph_objects import Figure
 
 
 class Cube:
+    """Rubik's cube representation with scalable size (n x n).
+
+    Parameters
+    ----------
+    n : int, default=3
+        Number of cube layers.
+
+    Attributes
+    ----------
+    n : int
+        Number of cube layers.
+    state : ndarray
+        Array representation of the cube with size 6 x n x n.
+    faces : dict
+        Dictionary with string faces (U, D, L, R, F, B) as keys and values as ascending natural numbers.
+    color : dict
+        Dictionary with ascending natural numbers as keys and values as strings of colors.
+    color_to_rgb : dict
+        Dictionary with strings of colors as keys and values as RGB representation of those colors.
+    """
     def __init__(self, n: int = 3) -> None:
         """Initialize a Cube.
 
         Parameters
         ----------
-        n : int
+        n : int, default=3
             Number of cube layers.
         """
         self.n = n
@@ -43,21 +64,48 @@ class Cube:
         }
 
     def make_cube_state(self) -> NDArray[np.uint8]:
-        """Initialize cube state as a 3D array of face colors."""
-        # Order: U, D, L, R, F, B
+        """Initialize cube state as a 3D array of face colors (Order: U, D, L, R, F, B).
+
+        Returns
+        -------
+        state : ndarray
+            Array representation of the cube with size 6 x n x n.
+        """
         state = np.empty((6, self.n, self.n), dtype=np.uint8)
 
         for i in range(6):
             state[i] = i
 
         return state
+    
+    def reset(self) -> None:
+        """Reset the cube to solved state."""
+        self.state = self.make_cube_state()
 
     def rotate_face(self, face: str, clockwise: bool) -> None:
-        """Rotate a face 90 degrees."""
+        """Rotate a face 90 degrees.
+
+        Parameters
+        ----------
+        face : str
+            Face signature.
+        clockwise : bool
+            Whether to turn the face clockwise or not.
+        """
         self.state[self.faces[face]] = np.rot90(self.state[self.faces[face]], -1 if clockwise else 1)
 
-    def rotate_edge(self, face: str, number_of_edges: int, clockwise: bool) -> None:
-        """Rotate an edge 90 degrees."""
+    def rotate_adjacent_edges(self, face: str, number_of_edges: int, clockwise: bool) -> None:
+        """Rotate adjacent edges 90 degrees.
+
+        Parameters
+        ----------
+        face : str
+            Face signature.
+        number_of_edges : int
+            Number of adjacent edges to rotate.
+        clockwise : bool
+            Whether to turn the face clockwise or not.
+        """
         new_state = copy.deepcopy(self.state)
 
         if face == "U":
@@ -226,7 +274,13 @@ class Cube:
         self.state = new_state
 
     def apply_move(self, move: str) -> None:
-        """Apply a single face rotation to the cube state."""
+        """Apply a single face rotation to the cube state.
+
+        Parameters
+        ----------
+        move : str
+            Move in standard WCA notation (up to three layer moves).
+        """
         if move.endswith("2"):
             self.apply_move(move[:-1])
             self.apply_move(move[:-1])
@@ -249,10 +303,21 @@ class Cube:
         face = "".join(char for char in move if char.isupper())
 
         self.rotate_face(face, clockwise)
-        self.rotate_edge(face, number_of_edges, clockwise)
+        self.rotate_adjacent_edges(face, number_of_edges, clockwise)
 
-    def generate_scramble(self, n_moves: int = 20) -> list[str]:
-        """Generate a random scramble sequence."""
+    def generate_scramble(self, number_of_moves: int = 20) -> list[str]:
+        """Generate a random scramble sequence in standard WCA notation.
+
+        Parameters
+        ----------
+        number_of_moves : int, default=20
+            Number of moves in generated scramble.
+
+        Returns
+        -------
+        scramble : list[str]
+            List of moves in standard WCA notation.
+        """
         possible_moves = [
             "F",
             "R",
@@ -320,18 +385,69 @@ class Cube:
             ]
             possible_moves.extend(three_layer_moves)
 
-        scramble = np.random.choice(possible_moves, size=n_moves)
+        scramble = np.random.choice(possible_moves, size=number_of_moves)
 
         return scramble
     
     def execute_scramble(self, scramble: list[str]) -> None:
-        """Execute a given scramble sequence."""
+        """Execute a given scramble sequence.
+
+        Parameters
+        ----------
+        scramble : list[str]
+            List of moves in standard WCA notation.
+        """
         for move in scramble:
             self.apply_move(move)
 
-    def draw_cube_2D(self):
-        """Create a 2D cube visualisation."""
+    def _add_grid_lines(self) -> list[dict]:
+        """Add black grid lines around stickers for each face in 2D.
+
+        Returns
+        -------
+        grid : list[dict]
+            2D black grid lines.
+        """
+        face_positions = [
+            (0, self.n),
+            (self.n, 0),
+            (self.n, self.n),
+            (self.n, 2*self.n),
+            (self.n, 3*self.n),
+            (2*self.n, self.n),
+        ]
+        grid = []
+
+        for r0, c0 in face_positions:
+            r1, c1 = r0 + self.n, c0 + self.n
+            for y in range(self.n + 1):
+                grid.append(dict(
+                    type="line",
+                    x0=c0 - 0.5, y0=r0 + y - 0.5,
+                    x1=c1 - 0.5, y1=r0 + y - 0.5,
+                    line=dict(color="black", width=1)
+                ))
+
+            for x in range(self.n + 1):
+                grid.append(dict(
+                    type="line",
+                    x0=c0 + x - 0.5, y0=r0 - 0.5,
+                    x1=c0 + x - 0.5, y1=r1 - 0.5,
+                    line=dict(color="black", width=1)
+                ))
+
+        return grid
+
+    def draw_cube_2D(self) -> Figure:
+        """Create a 2D cube visualisation.
+
+        Returns
+        -------
+        fig : Figure
+            2D representation of a cube.
+        """
         nones = np.array([[None] * self.n] * self.n)
+
         row_1 = np.concatenate([nones, self.state[self.faces["U"]], nones, nones], axis=1)
         row_2 = np.concatenate(
             [
@@ -343,32 +459,72 @@ class Cube:
             axis=1,
         )
         row_3 = np.concatenate([nones, self.state[self.faces["D"]], nones, nones], axis=1)
+
         net = np.concatenate([row_1, row_2, row_3], axis=0)
+
         fig = px.imshow(
             net,
-            color_continuous_scale=[
-                self.color_to_rgb[self.color[0]],
-                self.color_to_rgb[self.color[1]],
-                self.color_to_rgb[self.color[2]],
-                self.color_to_rgb[self.color[3]],
-                self.color_to_rgb[self.color[4]],
-                self.color_to_rgb[self.color[5]],
-            ],
+            color_continuous_scale=[self.color_to_rgb[self.color[i]] for i in range(6)],
             zmin=0,
             zmax=5,
-        ).update_layout(coloraxis_showscale=False)
+        )
+        fig.update_layout(shapes=self._add_grid_lines())
+
+        fig.update_traces(hoverongaps=False)
+        fig.update_layout(
+            plot_bgcolor="white",
+            paper_bgcolor="white",
+            coloraxis_showscale=False,
+            xaxis=dict(fixedrange=True),
+            yaxis=dict(fixedrange=True),
+        )
+
         fig.update_xaxes(showticklabels=False)
         fig.update_yaxes(showticklabels=False)
+
         return fig
 
-    def create_square(self, center, u_vec, v_vec, color):
-        """Create a flat square in 3D space."""
+    def _calculate_corners(self, center: NDArray[np.float64], u_vec: NDArray[np.float64], v_vec: NDArray[np.float64]) -> list[NDArray[np.float64]]:
+        """Calculate corners of stickers in 3D visualisations.
+
+        Parameters
+        ----------
+        center : NDArray[np.float64]
+            Center coordinates of the square in 3D.
+        u_vec : NDArray[np.float64]
+            Vector drawn from center of the square to its border so that u_vec is perpendicular to v_vec.
+        v_vec : NDArray[np.float64]
+            Vector drawn from center of the square to its border so that v_vec is perpendicular to u_vec.
+
+        Returns
+        -------
+        corners : list[NDArray[np.float64]]
+            Corner coordinates in 3D.
+        """
         corners = [
             center - u_vec / 2 - v_vec / 2,
             center + u_vec / 2 - v_vec / 2,
             center + u_vec / 2 + v_vec / 2,
             center - u_vec / 2 + v_vec / 2
         ]
+
+        return corners
+
+    def _create_sticker(self, corners: list[NDArray[np.float64]], color: str) -> go.Mesh3d:
+        """Create a flat square in 3D space.
+
+        Parameters
+        ----------
+        corners : list[NDArray[np.float64]]
+            Corner coordinates in 3D.
+        color : str
+            Color of the square.
+
+        Returns
+        -------
+        Mesh3d
+            A square with given color and corners in 3D space.
+        """
         x, y, z = zip(*corners)
 
         return go.Mesh3d(
@@ -377,39 +533,53 @@ class Cube:
                     color=color,
                     opacity=1.0,
                     flatshading=True,
-                    showscale=False
-                    ), corners
+                    showscale=False,
+                )
     
-    def create_border_lines(self, corners):
-        """Create black border lines for a square using Scatter3d."""
+    def _create_border_lines(self, corners: list[NDArray[np.float64]]) -> go.Scatter3d:
+        """Create black border lines for a square using Scatter3d.
+
+        Parameters
+        ----------
+        corners : list[NDArray[np.float64]]
+            Corner coordinates in 3D.
+
+        Returns
+        -------
+        Scatter3d
+            A black square outline with given corners in 3D space.
+        """
         x, y, z = zip(*corners)
-        # Close the loop by repeating the first point
         x += (x[0],)
         y += (y[0],)
         z += (z[0],)
-        return go.Scatter3d(
-                        x=x, y=y, z=z,
-                        mode='lines',
-                        line=dict(color='black', width=6),
-                        hoverinfo='none',
-                        showlegend=False
-                        )
-    
-    def draw_cube_3D(self):
-        """Create a 3D cube visualisation."""
-        # Face definitions: (normal vector, u direction, v direction)
-        face_defs = {
-            0: (np.array([0, 0, 1]), np.array([1, 0, 0]), np.array([0, 1, 0])),    # Up
-            1: (np.array([0, 0, -1]), np.array([1, 0, 0]), np.array([0, -1, 0])),  # Down
-            2: (np.array([1, 0, 0]), np.array([0, -1, 0]), np.array([0, 0, -1])),  # Left
-            3: (np.array([-1, 0, 0]), np.array([0, 1, 0]), np.array([0, 0, -1])),  # Right
-            4: (np.array([0, 1, 0]), np.array([1, 0, 0]), np.array([0, 0, -1])),   # Front
-            5: (np.array([0, -1, 0]), np.array([-1, 0, 0]), np.array([0, 0, -1])), # Back
-        }
 
+        return go.Scatter3d(
+                    x=x, y=y, z=z,
+                    mode='lines',
+                    line=dict(color='black', width=6),
+                    hoverinfo='none',
+                    showlegend=False,
+                )
+    
+    def draw_cube_3D(self) -> Figure:
+        """Create a 3D cube visualisation.
+
+        Returns
+        -------
+        fig : Figure
+            3D representation of a cube.
+        """
+        face_defs = {
+            0: (np.array([0, 0, 1]), np.array([1, 0, 0]), np.array([0, 1, 0])),
+            1: (np.array([0, 0, -1]), np.array([1, 0, 0]), np.array([0, -1, 0])),
+            2: (np.array([1, 0, 0]), np.array([0, -1, 0]), np.array([0, 0, -1])),
+            3: (np.array([-1, 0, 0]), np.array([0, 1, 0]), np.array([0, 0, -1])),
+            4: (np.array([0, 1, 0]), np.array([1, 0, 0]), np.array([0, 0, -1])),
+            5: (np.array([0, -1, 0]), np.array([-1, 0, 0]), np.array([0, 0, -1])),
+        }
         fig_data = []
 
-        # Build cube stickers and borders
         for face in range(6):
             normal, u_dir, v_dir = face_defs[face]
             for i in range(self.n):
@@ -418,14 +588,12 @@ class Cube:
                     offset_v = (j - (self.n - 1) / 2)
                     center = normal * (self.n / 2) + u_dir * offset_u + v_dir * offset_v
 
-                    # Create sticker and get its corners
-                    sticker_mesh, corners = self.create_square(center, u_dir, v_dir, self.color_to_rgb[self.color[self.state[face, j, i]]])
-                    fig_data.append(sticker_mesh)
+                    corners = self._calculate_corners(center, u_dir, v_dir)
+                    color = self.color_to_rgb[self.color[self.state[face, j, i]]]
 
-                    # Add black border lines
-                    fig_data.append(self.create_border_lines(corners))
+                    fig_data.append(self._create_sticker(corners, color))
+                    fig_data.append(self._create_border_lines(corners))
 
-        # Create figure
         fig = go.Figure(data=fig_data)
 
         fig.update_layout(
@@ -433,9 +601,9 @@ class Cube:
                 xaxis=dict(visible=False),
                 yaxis=dict(visible=False),
                 zaxis=dict(visible=False),
-                aspectmode='cube'
+                aspectmode="cube",
             ),
-            margin=dict(l=0, r=0, t=0, b=0)
+            margin=dict(l=0, r=0, t=0, b=0),
         )
 
         return fig

@@ -1,6 +1,8 @@
-from dash import Dash, dcc, html, Input, Output, State, ALL
-from cube import Cube
 import dash
+
+from cube import Cube
+from dash import Dash, dcc, html, Input, Output, State, ALL
+
 
 app = Dash(__name__)
 cube = Cube()
@@ -47,17 +49,19 @@ app.layout = html.Div(
         ),
         html.Div(
             children=[
-                html.Button("Scramble", id="btn-scramble"),
+                html.Button("Generate scramble", id="btn-generate-scramble"),
                 dcc.Input(
                     id="input-scramble-length",
                     type="number",
-                    value=20,
+                    value=18,
                     min=1,
                     max=100,
                     step=1,
+                    debounce=True,
                     style={"marginLeft": "10px"},
                 ),
                 html.Span(
+                    " ".join(cube.generate_scramble(18)),
                     id="scramble-output", 
                     style={"textAlign": "center", "fontSize": 16, "marginLeft": "10px"},
                 ),
@@ -65,11 +69,8 @@ app.layout = html.Div(
         ),
         html.Div(
             children=[
+                html.Button("Scramble", id="btn-scramble"),
                 html.Button("Solve", id="btn-solve"),
-                html.Span(
-                    id="solve-output", 
-                    style={"textAlign": "center", "fontSize": 16, "marginLeft": "10px"},
-                ),
             ],
         ),
         dcc.Graph(id="cube-graph", figure=cube.draw_cube_3D()),
@@ -110,6 +111,7 @@ app.layout = html.Div(
         ),
         html.Div(
             id="div-two-layer-moves",
+            style={"display": "none"},
             children=[
                 html.Div(
                     children=[
@@ -145,6 +147,7 @@ app.layout = html.Div(
         ),
         html.Div(
             id="div-three-layer-moves",
+            style={"display": "none"},
             children=[
                 html.Div(
                     children=[
@@ -183,23 +186,46 @@ app.layout = html.Div(
 
 
 @app.callback(
-    Output("div-two-layer-moves", "style"),
-    Output("div-three-layer-moves", "style"),
+    Output("input-scramble-length", "value"),
     Input("dropdown-cube-size", "value"),
 )
-def toggle_div_visibility(
+def change_scramble_length(
     cube_size,
 ):
-    two_layer_moves_style = {"display": "none"}
-    three_layer_moves_style = {"display": "none"}
+    if cube_size == 2:
+        scramble_length = 11
 
-    if cube_size > 3:
-        two_layer_moves_style = {"display": "block"}
+    elif cube_size == 3:
+        scramble_length = 18
 
-    if cube_size > 5:
-        three_layer_moves_style = {"display": "block"}
+    elif cube_size == 4:
+        scramble_length = 45
 
-    return two_layer_moves_style, three_layer_moves_style
+    elif cube_size == 5:
+        scramble_length = 60
+
+    elif cube_size == 6:
+        scramble_length = 80
+
+    elif cube_size == 7:
+        scramble_length = 100
+
+    return scramble_length
+
+
+@app.callback(
+    Output("scramble-output", "children"),
+    Input("btn-generate-scramble", "n_clicks"),
+    State("input-scramble-length", "value"),
+)
+def change_scramble(
+    generate_scramble_clicks,
+    scramble_length,
+):
+    scramble = cube.generate_scramble(scramble_length)
+    scramble_str = " ".join(scramble)
+
+    return scramble_str
 
 
 @app.callback(
@@ -220,21 +246,22 @@ def store_camera_state(
 
 @app.callback(
     Output("cube-graph", "figure"),
-    Output("scramble-output", "children"),
     Input("dropdown-cube-dimentions", "value"),
     Input("dropdown-cube-size", "value"),
-    Input("btn-scramble", "n_clicks"),
-    Input("input-scramble-length", "value"),
     State("camera-store", "data"),
+    State("scramble-output", "children"),
+    Input("btn-scramble", "n_clicks"),
+    Input("btn-solve", "n_clicks"),
     Input({"type": "move-btn", "index": ALL}, "n_clicks")
 )
 def update_cube(
     cube_dimentions,
     cube_size,
-    scramble_clicks,
-    scramble_length,
     camera_state,
-    *args,
+    scramble_state,
+    scramble_clicks,
+    solve_clicks,
+    move_clicks,
 ):
     ctx = dash.callback_context
     try:
@@ -243,24 +270,27 @@ def update_cube(
     except:
         triggered_id = str(ctx.triggered_id)
 
-    scramble_str = ""
 
     if triggered_id == "dropdown-cube-size":
         global cube
         cube = Cube(cube_size)
 
-    if triggered_id.startswith("btn-"):
+    elif triggered_id.startswith("btn-"):
         action = triggered_id.removeprefix("btn-")
 
         if action == "scramble":
-            scramble = cube.generate_scramble(scramble_length)
-            scramble_str = " ".join(scramble)
-
+            cube.reset()
+            scramble = str(scramble_state).split(" ")
             cube.execute_scramble(scramble)
+
+        elif action == "solve":
+            # TODO change to a solver
+            cube.reset()
 
         else:
             move = action.replace("-prime", "'")
             cube.apply_move(move)
+
 
     if cube_dimentions == 2:
         fig = cube.draw_cube_2D()
@@ -268,10 +298,52 @@ def update_cube(
     else:
         fig = cube.draw_cube_3D()
 
+
     if camera_state:
         fig.update_layout(scene_camera=camera_state)
 
-    return fig, scramble_str
+    return fig
+
+
+@app.callback(
+    Output("cube-graph", "config"),
+    Input("dropdown-cube-dimentions", "value"),
+)
+def change_graph_config(
+    cube_dimentions
+):
+    if cube_dimentions == 2:
+        config = {
+            "displayModeBar": False,
+        }
+
+    else:
+        config = {
+            "scrollZoom": False,
+            "displayModeBar": False,
+        }
+
+    return config
+
+
+@app.callback(
+    Output("div-two-layer-moves", "style"),
+    Output("div-three-layer-moves", "style"),
+    Input("dropdown-cube-size", "value"),
+)
+def toggle_div_visibility(
+    cube_size,
+):
+    two_layer_moves_style = {"display": "none"}
+    three_layer_moves_style = {"display": "none"}
+
+    if cube_size > 3:
+        two_layer_moves_style = {"display": "block"}
+
+    if cube_size > 5:
+        three_layer_moves_style = {"display": "block"}
+
+    return two_layer_moves_style, three_layer_moves_style
 
 
 if __name__ == "__main__":
