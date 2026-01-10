@@ -9,6 +9,7 @@ cube = Cube()
 
 app.layout = html.Div(
     [
+        dcc.Interval(id="startup-trigger", interval=1, n_intervals=0, max_intervals=1),
         html.Div(
             "Rubik's Cube Simulator",
             style={"textAlign": "center", "fontSize": 24},
@@ -61,7 +62,6 @@ app.layout = html.Div(
                     style={"marginLeft": "10px"},
                 ),
                 html.Span(
-                    " ".join(cube.generate_scramble(18)),
                     id="scramble-output", 
                     style={"textAlign": "center", "fontSize": 16, "marginLeft": "10px"},
                 ),
@@ -73,7 +73,7 @@ app.layout = html.Div(
                 html.Button("Solve", id="btn-solve"),
             ],
         ),
-        dcc.Graph(id="cube-graph", figure=cube.draw_cube_3D()),
+        dcc.Graph(id="cube-graph", figure=cube.draw_cube_3D(), config={"scrollZoom": False, "displayModeBar": False}),
         dcc.Store(id="camera-store"),
         html.Div(
             children=[
@@ -186,8 +186,20 @@ app.layout = html.Div(
 
 
 @app.callback(
+    Input("startup-trigger", "n_intervals"),
+)
+def on_page_load(
+    n_intervals
+):
+    if n_intervals == 1:
+        cube.n = 3
+        cube.state = cube.make_cube_state()
+
+
+@app.callback(
     Output("input-scramble-length", "value"),
     Input("dropdown-cube-size", "value"),
+    prevent_initial_call=True,
 )
 def change_scramble_length(
     cube_size,
@@ -216,7 +228,7 @@ def change_scramble_length(
 @app.callback(
     Output("scramble-output", "children"),
     Input("btn-generate-scramble", "n_clicks"),
-    State("input-scramble-length", "value"),
+    Input("input-scramble-length", "value"),
 )
 def change_scramble(
     generate_scramble_clicks,
@@ -252,7 +264,8 @@ def store_camera_state(
     State("scramble-output", "children"),
     Input("btn-scramble", "n_clicks"),
     Input("btn-solve", "n_clicks"),
-    Input({"type": "move-btn", "index": ALL}, "n_clicks")
+    Input({"type": "move-btn", "index": ALL}, "n_clicks"),
+    prevent_initial_call=True,
 )
 def update_cube(
     cube_dimentions,
@@ -272,8 +285,8 @@ def update_cube(
 
 
     if triggered_id == "dropdown-cube-size":
-        global cube
-        cube = Cube(cube_size)
+        cube.n = cube_size
+        cube.state = cube.make_cube_state()
 
     elif triggered_id.startswith("btn-"):
         action = triggered_id.removeprefix("btn-")
@@ -308,6 +321,7 @@ def update_cube(
 @app.callback(
     Output("cube-graph", "config"),
     Input("dropdown-cube-dimentions", "value"),
+    prevent_initial_call=True,
 )
 def change_graph_config(
     cube_dimentions
@@ -330,6 +344,7 @@ def change_graph_config(
     Output("div-two-layer-moves", "style"),
     Output("div-three-layer-moves", "style"),
     Input("dropdown-cube-size", "value"),
+    prevent_initial_call=True,
 )
 def toggle_div_visibility(
     cube_size,

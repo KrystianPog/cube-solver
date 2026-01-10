@@ -385,7 +385,19 @@ class Cube:
             ]
             possible_moves.extend(three_layer_moves)
 
-        scramble = np.random.choice(possible_moves, size=number_of_moves)
+        scramble = [np.random.choice(possible_moves)]
+        while len(scramble) < number_of_moves:
+            previous_move = scramble[-1]
+            next_move = np.random.choice(possible_moves)
+
+            previous_face = "".join(char for char in previous_move if char.isupper())
+            next_face = "".join(char for char in next_move if char.isupper())
+
+            previous_wide = previous_move.find("w")
+            next_wide = next_move.find("w")
+
+            if previous_face != next_face or previous_wide != next_wide:
+                scramble.append(next_move)
 
         return scramble
     
