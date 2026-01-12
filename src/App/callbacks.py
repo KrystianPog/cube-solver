@@ -1,7 +1,8 @@
 import dash
 
-from Cube.cube import Cube
 from dash import Dash, Input, Output, State, ALL
+from Cube.cube import Cube
+from Cube.solver import IDA_star
 
 
 cube = Cube()
@@ -126,8 +127,17 @@ def callbacks(app: Dash):
                 cube.execute_scramble(scramble)
 
             elif action == "solve":
-                # TODO change to a solver
-                cube.reset()
+                print("Solving")
+                solver = IDA_star(cube.state_to_str())
+                solver.run()
+
+                if solver.moves_to_solve:
+                    cube.execute_scramble(solver.moves_to_solve)
+                    print("Solved using solver")
+
+                else:
+                    cube.reset()
+                    print("Solved using fallback to reseting")
 
             else:
                 move = action.replace("-prime", "'")

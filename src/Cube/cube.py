@@ -14,13 +14,15 @@ class Cube:
     ----------
     n : int, default=3
         Number of cube layers.
+    state : None | str | ndarray, default=None
+            None or string / array representation of the cube with size 6 x n x n.
 
     Attributes
     ----------
     n : int
         Number of cube layers.
-    state : ndarray
-        Array representation of the cube with size 6 x n x n.
+    state : None | ndarray
+        None or array representation of the cube with size 6 x n x n.
     faces : dict
         Dictionary with string faces (U, D, L, R, F, B) as keys and values as ascending natural numbers.
     color : dict
@@ -28,16 +30,27 @@ class Cube:
     color_to_rgb : dict
         Dictionary with strings of colors as keys and values as RGB representation of those colors.
     """
-    def __init__(self, n: int = 3) -> None:
+    def __init__(self, n: int = 3, state: None | str | NDArray[np.uint8] = None) -> None:
         """Initialize a Cube.
 
         Parameters
         ----------
         n : int, default=3
             Number of cube layers.
+        state : None | str | ndarray, default=None
+            None or string / array representation of the cube with size 6 x n x n.
         """
         self.n = n
-        self.state = self.make_cube_state()
+
+        if state is None:
+            self.state = self.make_cube_state()
+
+        elif type(state) == str:
+            self.state = np.array(list(state), dtype=np.uint8).reshape(6, n, n)
+
+        else:
+            self.state = state
+
         self.faces = {
             "U": 0,
             "D": 1,
@@ -77,10 +90,32 @@ class Cube:
             state[i] = i
 
         return state
+
+    def is_solved(self) -> bool:
+        """Check if cube is solved.
+
+        Returns
+        -------
+        bool
+            Whether the cube is solved.
+        """
+        return np.all(self.state == self.make_cube_state())
     
     def reset(self) -> None:
         """Reset the cube to solved state."""
         self.state = self.make_cube_state()
+
+    def state_to_str(self) -> str:
+        """Get the cube state in string form.
+        
+        Returns
+        -------
+        str
+            String of the cube in the same order as flattened array.
+        """
+        flatten_state = self.state.flatten()
+
+        return "".join(flatten_state.astype(str))
 
     def rotate_face(self, face: str, clockwise: bool) -> None:
         """Rotate a face 90 degrees.
@@ -305,12 +340,12 @@ class Cube:
         self.rotate_face(face, clockwise)
         self.rotate_adjacent_edges(face, number_of_edges, clockwise)
 
-    def generate_scramble(self, number_of_moves: int = 20) -> list[str]:
+    def generate_scramble(self, number_of_moves: int = 18) -> list[str]:
         """Generate a random scramble sequence in standard WCA notation.
 
         Parameters
         ----------
-        number_of_moves : int, default=20
+        number_of_moves : int, default=18
             Number of moves in generated scramble.
 
         Returns
@@ -568,9 +603,9 @@ class Cube:
 
         return go.Scatter3d(
                     x=x, y=y, z=z,
-                    mode='lines',
-                    line=dict(color='black', width=6),
-                    hoverinfo='none',
+                    mode="lines",
+                    line=dict(color="black", width=6),
+                    hoverinfo="none",
                     showlegend=False,
                 )
     
