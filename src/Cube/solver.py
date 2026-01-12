@@ -145,8 +145,11 @@ class IDA_star:
 
             f_score = g_score + h_score
 
-            if f_score <= min_val:
+            if f_score < min_val:
                 min_val = f_score
+                best_action = [(cube_str, move)]
+
+            elif f_score == min_val:
                 best_action.append((cube_str, move))
 
         if best_action:
