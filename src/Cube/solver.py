@@ -1,12 +1,13 @@
-import json
 import numpy as np
+from tqdm import tqdm
+
+import json
 import os
 
-from tqdm import tqdm
-from Cube.cube import Cube
+from Cube import Cube
 
 
-class IDA_star:
+class IdaStar:
     """IDA* solver for the Rubik's cube.
 
     Parameters

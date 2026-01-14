@@ -1,7 +1,6 @@
 from dash import Dash
 
-from App.layout import layout
-from App.callbacks import callbacks
+from App import callbacks, layout
 
 
 app = Dash(__name__)

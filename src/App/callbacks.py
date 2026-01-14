@@ -1,8 +1,7 @@
 import dash
-
 from dash import Dash, Input, Output, State, ALL
-from Cube.cube import Cube
-from Cube.solver import IDA_star
+
+from Cube import Cube, IdaStar
 
 
 cube = Cube()
@@ -128,12 +127,14 @@ def callbacks(app: Dash):
 
             elif action == "solve":
                 print("Solving")
-                solver = IDA_star(cube.state_to_str())
-                solver.run()
+                if cube_size == 2 or cube_size == 3:
+                    solver = IdaStar(cube.state_to_str())
+                    moves_to_solve = solver.run()
 
-                if solver.moves_to_solve:
-                    cube.execute_scramble(solver.moves_to_solve)
-                    print("Solved using solver")
+                    if moves_to_solve:
+                        cube.execute_scramble(moves_to_solve)
+                        print("Solved using solver")
+                        print(moves_to_solve)
 
                 else:
                     cube.reset()

@@ -1,10 +1,10 @@
-import copy
 import numpy as np
+from numpy.typing import NDArray
 import plotly.express as px
 import plotly.graph_objects as go
-
-from numpy.typing import NDArray
 from plotly.graph_objects import Figure
+
+import copy
 
 
 class Cube:
