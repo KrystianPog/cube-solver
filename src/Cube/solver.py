@@ -168,15 +168,15 @@ class IdaStar:
             Dictionary containing the lookup_table map.
         """
         lookup_table_path = f"src/Cube/Lookup_tables/lookup_table_{self.cube_n}x{self.cube_n}.json"
-        if os.path.exists(lookup_table_path):
-            with open(lookup_table_path) as file:
-                lookup_table = json.load(file)
 
-        else:
+        if not os.path.exists(lookup_table_path):
             lookup_table = self._build_lookup_table()
 
             with open(lookup_table_path, "w", encoding="utf-8") as file:
                 json.dump(lookup_table, file, ensure_ascii=False, indent=4)
+
+        with open(lookup_table_path) as file:
+            lookup_table = json.load(file)
 
         return lookup_table
 
