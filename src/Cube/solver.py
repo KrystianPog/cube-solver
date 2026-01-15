@@ -12,47 +12,41 @@ class IdaStar:
 
     Parameters
     ----------
-    state_string : str
-        String representing the current state of the cube.
     max_depth : int, default=20
         Integer representing the max depth you want your game tree to reach.
 
     Attributes
     ----------
-    state_string : str
-        String representing the current state of the cube.
     max_depth : int, default=20
         Integer representing the max depth you want your game tree to reach.
-    cube_n : int
-        Number of layers of the cube.
     threshold : int
         Threshold of where to stop the search.
-    min_threshold : None | int
+    min_threshold : int | None
         Minimal threshold value initialized first at None.
+    lookup_table : dict | None
+        Dictionary containing the lookup_table map initialized first at None.
+    cube_n : int | None
+        Number of layers of the cube initialized first at None.
     moves_to_solve : list[str]
         List of moves needed to solve a given state.
     possible_moves : list[str]
         List of possible moves that can be applied to the cube.
-    lookup_table : dict
-        Dictionary containing the lookup_table map.
     """
-    def __init__(self, state_string: str, max_depth: int = 20) -> None:
+    def __init__(self, max_depth: int = 20) -> None:
         """Initialize the IDA* solver.
 
         Parameters
         ----------
-        state_string : str
-            String representing the current state of the cube.
         max_depth : int, default=20
             Integer representing the max depth you want your game tree to reach.
         """
-        self.state_string = state_string
         self.max_depth = max_depth
 
-        self.cube_n = int(np.sqrt(len(state_string) / 6))
         self.threshold = max_depth
         self.min_threshold = None
+        self.lookup_table = None
 
+        self.cube_n = None
         self.moves_to_solve = []
         self.possible_moves = [
             "F",
@@ -68,14 +62,13 @@ class IdaStar:
             "L'",
             "D'",
         ]
-        self.lookup_table = self.get_lookup_table()
 
-    def run(self, state_string: str | None = None, max_iter: int = 500) -> list[str]:
+    def run(self, state_string: str, max_iter: int = 500) -> list[str]:
         """Solve the rubix cube using IDA* algorithm.
 
         Parameters
         ----------
-        state_string : str | None, default=None
+        state_string : str
             String representing the current state of the cube.
         max_iter : int, default=500
             Max number of tries in searching for solution.
@@ -85,8 +78,8 @@ class IdaStar:
         list[str]
             List containing the moves taken to solve the cube.
         """
-        if state_string is None:
-            state_string = self.state_string
+        self.cube_n = int(np.sqrt(len(state_string) / 6))
+        self.lookup_table = self._get_lookup_table()
 
         iteration = 0
         while iteration < max_iter:
@@ -166,7 +159,7 @@ class IdaStar:
 
         return False
     
-    def get_lookup_table(self) -> dict:
+    def _get_lookup_table(self) -> dict:
         """Get the lookup table either from a file or create it.
         
         Returns
@@ -187,13 +180,11 @@ class IdaStar:
 
         return lookup_table
 
-    def _build_lookup_table(self, state_string: str | None = None, max_moves: int = 5) -> dict:
+    def _build_lookup_table(self, max_moves: int = 5) -> dict:
         """Create a lookup table for determining the best path for solving a rubiks cube.
 
         Parameters
         ----------
-        state_string : str | None, default=None
-            String representing the current state of the cube.
         max_moves : int, default=5
             Integer representing the max amount of moves alowed.
 
@@ -202,12 +193,10 @@ class IdaStar:
         lookup_table : dict
             Dictionary containing the lookup_table map.
         """
-        if state_string is None:
-            cube = Cube(self.cube_n)
-            state_string = cube.state_to_str()
+        cube = Cube(self.cube_n)
+        state_string = cube.state_to_str()
 
         lookup_table = {state_string: 0}
-
         que = [(state_string, 0)]
         node_count = sum([len(self.possible_moves) ** (x + 1) for x in range(max_moves + 1)])
 

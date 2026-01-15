@@ -74,6 +74,7 @@ def layout() -> html.Div:
                 ],
             ),
             dcc.Graph(id="cube-graph", figure=cube.draw_cube_3D(), config={"scrollZoom": False, "displayModeBar": False}),
+            dcc.Interval(id="animation-interval", interval=200, n_intervals=0, disabled=True),
             dcc.Store(id="camera-store"),
             html.Div(
                 children=[

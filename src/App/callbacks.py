@@ -5,6 +5,7 @@ from Cube import Cube, IdaStar
 
 
 cube = Cube()
+solver = IdaStar()
 
 def callbacks(app: Dash):
     """Callbacks for the Rubik's Cube Simulator app.
@@ -87,12 +88,14 @@ def callbacks(app: Dash):
 
     @app.callback(
         Output("cube-graph", "figure"),
+        Output("animation-interval", "disabled"),
         Input("dropdown-cube-dimentions", "value"),
         Input("dropdown-cube-size", "value"),
         State("camera-store", "data"),
         State("scramble-output", "children"),
         Input("btn-scramble", "n_clicks"),
         Input("btn-solve", "n_clicks"),
+        Input("animation-interval", "n_intervals"),
         Input({"type": "move-btn", "index": ALL}, "n_clicks"),
         prevent_initial_call=True,
     )
@@ -103,6 +106,7 @@ def callbacks(app: Dash):
         scramble_state,
         scramble_clicks,
         solve_clicks,
+        n_intervals,
         move_clicks,
     ):
         ctx = dash.callback_context
@@ -116,8 +120,10 @@ def callbacks(app: Dash):
         if triggered_id == "dropdown-cube-size":
             cube.n = cube_size
             cube.state = cube.make_cube_state()
+            solver.moves_to_solve = []
 
-        elif triggered_id.startswith("btn-"):
+
+        if triggered_id.startswith("btn-"):
             action = triggered_id.removeprefix("btn-")
 
             if action == "scramble":
@@ -128,21 +134,33 @@ def callbacks(app: Dash):
             elif action == "solve":
                 print("Solving")
                 if cube_size == 2 or cube_size == 3:
-                    solver = IdaStar(cube.state_to_str())
-                    moves_to_solve = solver.run()
+                    moves_to_solve = solver.run(cube.state_to_str())
 
                     if moves_to_solve:
-                        cube.execute_scramble(moves_to_solve)
                         print("Solved using solver")
                         print(moves_to_solve)
 
+                    else:
+                        cube.reset()
+                        solver.moves_to_solve = []
+                        print("Solved using fallback to reseting")
+
                 else:
                     cube.reset()
+                    solver.moves_to_solve = []
                     print("Solved using fallback to reseting")
 
             else:
                 move = action.replace("-prime", "'")
                 cube.apply_move(move)
+
+
+        if solver.moves_to_solve and (triggered_id == "animation-interval" or triggered_id == "btn-solve"):
+            disable_animation = False
+            cube.apply_move(solver.moves_to_solve.pop(0))
+
+        else:
+            disable_animation = True
 
 
         if cube_dimentions == 2:
@@ -155,7 +173,8 @@ def callbacks(app: Dash):
         if camera_state:
             fig.update_layout(scene_camera=camera_state)
 
-        return fig
+
+        return fig, disable_animation
 
 
     @app.callback(
