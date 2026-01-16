@@ -63,6 +63,10 @@ class IdaStar:
             "D'",
         ]
 
+    def reset(self) -> None:
+        """Reset the solver."""
+        self.__init__()
+
     def run(self, state_string: str, max_iter: int = 500) -> list[str]:
         """Solve the rubix cube using IDA* algorithm.
 

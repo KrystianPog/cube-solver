@@ -24,6 +24,8 @@ def callbacks(app: Dash):
         if n_intervals == 1:
             cube.n = 3
             cube.state = cube.make_cube_state()
+            solver.moves_to_solve = []
+            solver.min_threshold = None
 
 
     @app.callback(
@@ -118,16 +120,15 @@ def callbacks(app: Dash):
 
 
         if triggered_id == "dropdown-cube-size":
-            cube.n = cube_size
-            cube.state = cube.make_cube_state()
-            solver.moves_to_solve = []
+            cube.reset(cube_size)
+            solver.reset()
 
 
         if triggered_id.startswith("btn-"):
             action = triggered_id.removeprefix("btn-")
 
             if action == "scramble":
-                cube.reset()
+                cube.solve()
                 scramble = str(scramble_state).split(" ")
                 cube.execute_scramble(scramble)
 
@@ -141,13 +142,11 @@ def callbacks(app: Dash):
                         print(moves_to_solve)
 
                     else:
-                        cube.reset()
-                        solver.moves_to_solve = []
+                        cube.solve()
                         print("Solved using fallback to reseting")
 
                 else:
-                    cube.reset()
-                    solver.moves_to_solve = []
+                    cube.solve()
                     print("Solved using fallback to reseting")
 
             else:

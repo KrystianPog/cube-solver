@@ -76,6 +76,16 @@ class Cube:
             "blue": "rgb(0, 0, 255)",
         }
 
+    def reset(self, n: int = 3) -> None:
+        """Reset the cube.
+
+        Parameters
+        ----------
+        n : int, default=3
+            Number of cube layers.
+        """
+        self.__init__(n)
+
     def make_cube_state(self) -> NDArray[np.uint8]:
         """Initialize cube state as a 3D array of face colors (Order: U, D, L, R, F, B).
 
@@ -100,8 +110,8 @@ class Cube:
             Whether the cube is solved.
         """
         return np.all(self.state == self.make_cube_state())
-    
-    def reset(self) -> None:
+
+    def solve(self) -> None:
         """Reset the cube to solved state."""
         self.state = self.make_cube_state()
 
