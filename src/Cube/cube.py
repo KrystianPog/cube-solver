@@ -30,7 +30,7 @@ class Cube:
     color_to_rgb : dict
         Dictionary with strings of colors as keys and values as RGB representation of those colors.
     """
-    def __init__(self, n: int = 3, state: None | str | NDArray[np.uint8] = None) -> None:
+    def __init__(self, n: int = 3, state: None | str | NDArray[np.uint8] = None, g1_state: None | str = None) -> None:
         """Initialize a Cube.
 
         Parameters
@@ -41,13 +41,25 @@ class Cube:
             None or string / array representation of the cube with size 6 x n x n.
         """
         self.n = n
+        
+        # G1 state handling
+        if g1_state is None:
+            self.EO = np.zeros(12).astype(int)
+            self.CO = np.zeros(8).astype(int)
+            self.ESEP = np.array([0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0]).astype(int)
+            self.g1_state = "".join([str(i) for i in self.EO]) + "".join([str(i) for i in self.CO]) + "".join([str(i) for i in self.ESEP])
+        else:
+            self.EO = np.array(list(g1_state[:12]))
+            self.CO = np.array(list(g1_state[12:20]))
+            self.ESEP = np.array(list(g1_state[20:]))
+            self.g1_state = g1_state
 
         if state is None:
             self.state = self.make_cube_state()
 
         elif type(state) == str:
             self.state = np.array(list(state), dtype=np.uint8).reshape(6, n, n)
-
+            
         else:
             self.state = state
 
@@ -349,6 +361,438 @@ class Cube:
 
         self.rotate_face(face, clockwise)
         self.rotate_adjacent_edges(face, number_of_edges, clockwise)
+        self.update_g1(face, clockwise)
+        breakpoint()
+        
+        
+    def update_g1(self, face: str, clockwise: bool):
+        """
+        Docstring for update_g1
+        """
+        new_ESEP = copy.deepcopy(self.ESEP)
+        new_CO = copy.deepcopy(self.CO)
+        new_EO = copy.deepcopy(self.EO)
+
+        if face == "U":
+            if clockwise:
+                (
+                    new_ESEP[0],
+                    new_ESEP[1],
+                    new_ESEP[2],
+                    new_ESEP[3]
+                ) = (
+                    self.ESEP[3],
+                    self.ESEP[0],
+                    self.ESEP[1],
+                    self.ESEP[2]
+                )
+                (
+                    new_CO[0],
+                    new_CO[1],
+                    new_CO[2],
+                    new_CO[3]
+                ) = (
+                    self.CO[3],
+                    self.CO[0],
+                    self.CO[1],
+                    self.CO[2]
+                )
+                (
+                    new_EO[0],
+                    new_EO[1],
+                    new_EO[2],
+                    new_EO[3]
+                ) = (
+                    self.EO[3],
+                    self.EO[0],
+                    self.EO[1],
+                    self.EO[2]
+                )
+            else:
+                (
+                    new_ESEP[0],
+                    new_ESEP[1],
+                    new_ESEP[2],
+                    new_ESEP[3]
+                ) = (
+                    self.ESEP[1],
+                    self.ESEP[2],
+                    self.ESEP[3],
+                    self.ESEP[0]
+                )
+                (
+                    new_CO[0],
+                    new_CO[1],
+                    new_CO[2],
+                    new_CO[3]
+                ) = (
+                    self.CO[1],
+                    self.CO[2],
+                    self.CO[3],
+                    self.CO[0]
+                )
+                (
+                    new_EO[0],
+                    new_EO[1],
+                    new_EO[2],
+                    new_EO[3]
+                ) = (
+                    self.EO[1],
+                    self.EO[2],
+                    self.EO[3],
+                    self.EO[0]
+                )
+        elif face == "D":
+            if clockwise:
+                (
+                    new_ESEP[8],
+                    new_ESEP[9],
+                    new_ESEP[10],
+                    new_ESEP[11]
+                ) = (
+                    self.ESEP[11],
+                    self.ESEP[8],
+                    self.ESEP[9],
+                    self.ESEP[10]
+                )
+                (
+                    new_CO[4],
+                    new_CO[5],
+                    new_CO[6],
+                    new_CO[7]
+                ) = (
+                    self.CO[7],
+                    self.CO[4],
+                    self.CO[5],
+                    self.CO[6]
+                )
+                (
+                    new_EO[8],
+                    new_EO[9],
+                    new_EO[10],
+                    new_EO[11]
+                ) = (
+                    self.EO[11],
+                    self.EO[8],
+                    self.EO[9],
+                    self.EO[10]
+                )
+            else:
+                (
+                    new_ESEP[8],
+                    new_ESEP[9],
+                    new_ESEP[10],
+                    new_ESEP[11]
+                ) = (
+                    self.ESEP[9],
+                    self.ESEP[10],
+                    self.ESEP[11],
+                    self.ESEP[8]
+                )
+                (
+                    new_CO[4],
+                    new_CO[5],
+                    new_CO[6],
+                    new_CO[7]
+                ) = (
+                    self.CO[5],
+                    self.CO[6],
+                    self.CO[7],
+                    self.CO[4]
+                )
+                (
+                    new_EO[8],
+                    new_EO[9],
+                    new_EO[10],
+                    new_EO[11]
+                ) = (
+                    self.EO[9],
+                    self.EO[10],
+                    self.EO[11],
+                    self.EO[8]
+                )
+        elif face == "L":
+            if clockwise:
+                (
+                    new_ESEP[3],
+                    new_ESEP[6],
+                    new_ESEP[11],
+                    new_ESEP[7]
+                ) = (
+                    self.ESEP[7],
+                    self.ESEP[3],
+                    self.ESEP[6],
+                    self.ESEP[11]
+                )
+                (
+                    new_CO[2],
+                    new_CO[7],
+                    new_CO[6],
+                    new_CO[3]
+                ) = (
+                    (self.CO[3] + 1) % 3,
+                    (self.CO[2] + 2) % 3,
+                    (self.CO[7] + 1) % 3,
+                    (self.CO[6] + 2) % 3
+                )
+                (
+                    new_EO[3],
+                    new_EO[6],
+                    new_EO[11],
+                    new_EO[7]
+                ) = (
+                    self.EO[7],
+                    self.EO[3],
+                    self.EO[6],
+                    self.EO[11]
+                )
+            else:
+                (
+                    new_ESEP[3],
+                    new_ESEP[6],
+                    new_ESEP[11],
+                    new_ESEP[7]
+                ) = (
+                    self.ESEP[6],
+                    self.ESEP[11],
+                    self.ESEP[7],
+                    self.ESEP[3]
+                )
+                (
+                    new_CO[2],
+                    new_CO[7],
+                    new_CO[6],
+                    new_CO[3]
+                ) = (
+                    (self.CO[7] + 1) % 3,
+                    (self.CO[6] + 2) % 3,
+                    (self.CO[3] + 1) % 3,
+                    (self.CO[2] + 2) % 3
+                )
+                (
+                    new_EO[3],
+                    new_EO[6],
+                    new_EO[11],
+                    new_EO[7]
+                ) = (
+                    self.EO[6],
+                    self.EO[11],
+                    self.EO[7],
+                    self.EO[3]
+                )
+        elif face == "R":
+            if clockwise:
+                (
+                    new_ESEP[1],
+                    new_ESEP[4],
+                    new_ESEP[9],
+                    new_ESEP[5]
+                ) = (
+                    self.ESEP[5],
+                    self.ESEP[1],
+                    self.ESEP[4],
+                    self.ESEP[9]
+                )
+                (
+                    new_CO[0],
+                    new_CO[5],
+                    new_CO[4],
+                    new_CO[1]
+                ) = (
+                    (self.CO[1] + 1) % 3,
+                    (self.CO[0] + 2) % 3,
+                    (self.CO[5] + 1) % 3,
+                    (self.CO[4] + 2) % 3
+                )
+                (
+                    new_EO[1],
+                    new_EO[4],
+                    new_EO[9],
+                    new_EO[5]
+                ) = (
+                    self.EO[5],
+                    self.EO[1],
+                    self.EO[4],
+                    self.EO[9]
+                )
+            else:
+                (
+                    new_ESEP[1],
+                    new_ESEP[4],
+                    new_ESEP[9],
+                    new_ESEP[5]
+                ) = (
+                    self.ESEP[4],
+                    self.ESEP[9],
+                    self.ESEP[5],
+                    self.ESEP[1]
+                )
+                (
+                    new_CO[0],
+                    new_CO[5],
+                    new_CO[4],
+                    new_CO[1]
+                ) = (
+                    (self.CO[5] + 1) % 3,
+                    (self.CO[4] + 2) % 3,
+                    (self.CO[1] + 1) % 3,
+                    (self.CO[0] + 2) % 3
+                )
+                (
+                    new_EO[1],
+                    new_EO[4],
+                    new_EO[9],
+                    new_EO[5]
+                ) = (
+                    self.EO[4],
+                    self.EO[9],
+                    self.EO[5],
+                    self.EO[1]
+                )
+        elif face == "F":
+            if clockwise:
+                (
+                    new_ESEP[2],
+                    new_ESEP[5],
+                    new_ESEP[8],
+                    new_ESEP[6]
+                ) = (
+                    self.ESEP[6],
+                    self.ESEP[2],
+                    self.ESEP[5],
+                    self.ESEP[8]
+                )
+                (
+                    new_CO[1],
+                    new_CO[4],
+                    new_CO[7],
+                    new_CO[2]
+                ) = (
+                    (self.CO[2] + 1) % 3,
+                    (self.CO[1] + 2) % 3,
+                    (self.CO[4] + 1) % 3,
+                    (self.CO[7] + 2) % 3
+                )
+                (
+                    new_EO[2],
+                    new_EO[5],
+                    new_EO[8],
+                    new_EO[6]
+                ) = (
+                    (self.EO[6] + 1) % 2,
+                    (self.EO[2] + 1) % 2,
+                    (self.EO[5] + 1) % 2,
+                    (self.EO[8] + 1) % 2
+                )
+            else:
+                (
+                    new_ESEP[2],
+                    new_ESEP[5],
+                    new_ESEP[8],
+                    new_ESEP[6]
+                ) = (
+                    self.ESEP[5],
+                    self.ESEP[8],
+                    self.ESEP[6],
+                    self.ESEP[2]
+                )
+                (
+                    new_CO[1],
+                    new_CO[4],
+                    new_CO[7],
+                    new_CO[2]
+                ) = (
+                    (self.CO[4] + 1) % 3,
+                    (self.CO[7] + 2) % 3,
+                    (self.CO[2] + 1) % 3,
+                    (self.CO[1] + 2) % 3
+                )
+                (
+                    new_EO[2],
+                    new_EO[5],
+                    new_EO[8],
+                    new_EO[6]
+                ) = (
+                    (self.EO[5] + 1) % 2,
+                    (self.EO[8] + 1) % 2,
+                    (self.EO[6] + 1) % 2,
+                    (self.EO[2] + 1) % 2
+                )
+        elif face == "B":
+            if clockwise:
+                (
+                    new_ESEP[0],
+                    new_ESEP[7],
+                    new_ESEP[10],
+                    new_ESEP[4]
+                ) = (
+                    self.ESEP[4],
+                    self.ESEP[0],
+                    self.ESEP[7],
+                    self.ESEP[10]
+                )
+                (
+                    new_CO[3],
+                    new_CO[6],
+                    new_CO[5],
+                    new_CO[0]
+                ) = (
+                    (self.CO[0] + 1) % 3,
+                    (self.CO[3] + 2) % 3,
+                    (self.CO[6] + 1) % 3,
+                    (self.CO[5] + 2) % 3
+                )
+                (
+                    new_EO[0],
+                    new_EO[7],
+                    new_EO[10],
+                    new_EO[4]
+                ) = (
+                    (self.EO[4] + 1) % 2,
+                    (self.EO[0] + 1) % 2,
+                    (self.EO[7] + 1) % 2,
+                    (self.EO[10] + 1) % 2
+                )
+            else:
+                (
+                    new_ESEP[0],
+                    new_ESEP[7],
+                    new_ESEP[10],
+                    new_ESEP[4]
+                ) = (
+                    self.ESEP[7],
+                    self.ESEP[10],
+                    self.ESEP[4],
+                    self.ESEP[0]
+                )
+                (
+                    new_CO[3],
+                    new_CO[6],
+                    new_CO[5],
+                    new_CO[0]
+                ) = (
+                    (self.CO[6] + 1) % 3,
+                    (self.CO[5] + 2) % 3,
+                    (self.CO[0] + 1) % 3,
+                    (self.CO[3] + 2) % 3
+                )
+                (
+                    new_EO[0],
+                    new_EO[7],
+                    new_EO[10],
+                    new_EO[4]
+                ) = (
+                    (self.EO[7] + 1) % 2,
+                    (self.EO[10] + 1) % 2,
+                    (self.EO[4] + 1) % 2,
+                    (self.EO[0] + 1) % 2
+                )
+
+        self.ESEP = new_ESEP
+        self.CO = new_CO
+        self.EO = new_EO
+        self.g1_state = "".join([str(i) for i in self.EO]) + "".join([str(i) for i in self.CO]) + "".join([str(i) for i in self.ESEP])
+    
 
     def generate_scramble(self, number_of_moves: int = 18) -> list[str]:
         """Generate a random scramble sequence in standard WCA notation.
