@@ -362,7 +362,6 @@ class Cube:
         self.rotate_face(face, clockwise)
         self.rotate_adjacent_edges(face, number_of_edges, clockwise)
         self.update_g1(face, clockwise)
-        breakpoint()
         
         
     def update_g1(self, face: str, clockwise: bool):
