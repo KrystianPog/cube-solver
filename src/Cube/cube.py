@@ -97,6 +97,10 @@ class Cube:
             Number of cube layers.
         """
         self.__init__(n)
+        # self.EO = np.zeros(12).astype(int)
+        # self.CO = np.zeros(8).astype(int)
+        # self.ESEP = np.array([0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0]).astype(int)
+        # self.g1_state = "".join([str(i) for i in self.EO]) + "".join([str(i) for i in self.CO]) + "".join([str(i) for i in self.ESEP])
 
     def make_cube_state(self) -> NDArray[np.uint8]:
         """Initialize cube state as a 3D array of face colors (Order: U, D, L, R, F, B).
@@ -136,6 +140,10 @@ class Cube:
     def solve(self) -> None:
         """Reset the cube to solved state."""
         self.state = self.make_cube_state()
+        self.EO = np.zeros(12).astype(int)
+        self.CO = np.zeros(8).astype(int)
+        self.ESEP = np.array([0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0]).astype(int)
+        self.g1_state = "".join([str(i) for i in self.EO]) + "".join([str(i) for i in self.CO]) + "".join([str(i) for i in self.ESEP])
 
     def state_to_str(self) -> str:
         """Get the cube state in string form.
@@ -349,9 +357,9 @@ class Cube:
             Move in standard WCA notation (up to three layer moves).
         """
         if move.endswith("2"):
+            # print(move)
             self.apply_move(move[:-1])
             self.apply_move(move[:-1])
-
             return None
 
         if move.endswith("'"):

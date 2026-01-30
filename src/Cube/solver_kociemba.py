@@ -48,6 +48,7 @@ class IdaStarKociemba:
 
         self.cube_n = None
         self.moves_to_solve = []
+        self.moves_to_solve_phase_1 = []
         self.moves_to_solve_phase_2 = []
         self.possible_moves_1 = [
             "F",
@@ -78,7 +79,7 @@ class IdaStarKociemba:
         """Reset the solver."""
         self.__init__()
 
-    def run(self, state_string_1: str, state, max_iter: int = 500) -> list[str]:
+    def run(self, state_string_1: str, state: str, max_iter: int = 500) -> list[str]:
         """Solve the rubix cube using IDA* algorithm.
 
         Parameters
@@ -104,26 +105,28 @@ class IdaStarKociemba:
 
             if status: 
                 g1_found = True
+                print(self.moves_to_solve_phase_1)
                 break
 
-            self.moves_to_solve = []
+            self.moves_to_solve_phase_1 = []
             self.threshold = self.min_threshold
 
             iteration += 1
 
         if g1_found:
-            print(self.moves_to_solve)
             # Redo the scramble and G1 state solution to check current state
             testcube = Cube(self.cube_n, state=state)
-            for move in self.moves_to_solve:
+            for move in self.moves_to_solve_phase_1:
                 testcube.apply_move(move)
-            current_state = testcube.state
+            current_state = testcube.state_to_str()
             iteration = 0
             while iteration < max_iter:
                 status = self._search_phase_2(current_state, 1)
 
                 if status: 
-                    self.moves_to_solve.extend(self.moves_to_solve_phase_2)
+                    self.replace_double_moves()
+                    self.moves_to_solve = self.moves_to_solve_phase_1 + self.moves_to_solve_phase_2
+                    # print(self.moves_to_solve)
                     return self.moves_to_solve
 
                 self.moves_to_solve_phase_2 = []
@@ -153,7 +156,7 @@ class IdaStarKociemba:
         if cube.is_in_g1():
             return True
 
-        elif len(self.moves_to_solve) >= self.threshold:
+        elif len(self.moves_to_solve_phase_1) >= self.threshold:
             return False
 
         min_val = float("inf")
@@ -164,7 +167,7 @@ class IdaStarKociemba:
             cube.apply_move(move)
 
             if cube.is_in_g1():
-                self.moves_to_solve.append(move)
+                self.moves_to_solve_phase_1.append(move)
                 return True
 
             cube_str = cube.g1_state
@@ -189,7 +192,7 @@ class IdaStarKociemba:
                 self.min_threshold = min_val
 
             next_cube_str, next_move = best_action[np.random.choice(len(best_action))]
-            self.moves_to_solve.append(next_move)
+            self.moves_to_solve_phase_1.append(next_move)
             status = self._search_phase_1(next_cube_str, g_score + min_val)
 
             if status: 
@@ -372,7 +375,7 @@ class IdaStarKociemba:
                 if distance > max_moves:
                     continue
 
-                for move in self.possible_moves:
+                for move in self.possible_moves_2:
                     cube = Cube(self.cube_n, state=state_string)
                     cube.apply_move(move)
 
@@ -385,6 +388,13 @@ class IdaStarKociemba:
                     pbar.update(1)
 
         return lookup_table
+    
+    
+    def replace_double_moves(self):
+        for i, move in enumerate(self.moves_to_solve_phase_2):
+            if move[-1] == "2":
+                self.moves_to_solve_phase_2[i] = move[:-1]
+                self.moves_to_solve_phase_2.insert(i, move[:-1])            
     
 
 

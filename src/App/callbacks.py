@@ -137,29 +137,12 @@ def callbacks(app: Dash):
             elif action == "solve":
                 print("Solving")
                 if cube_size == 2 or cube_size == 3:
-                    # moves_to_solve = solver.run(cube.state_to_str())
-                    moves_to_solve = solver.run(cube.g1_state, cube.state)
+                    
+                    moves_to_solve = solver.run(cube.g1_state, cube.state_to_str())
 
-                    # if moves_to_solve:
-                    #     print("Solved using solver")
-                    #     print(moves_to_solve)
                     if moves_to_solve:
                         print("Found solution using Kociemba solver")
                         print(moves_to_solve)
-                        
-                        # while solver.moves_to_solve:
-                        #     disable_animation = False
-                        #     cube.apply_move(solver.moves_to_solve.pop(0)) 
-                        
-                        # moves_to_solve_phase_2 = solver_phase_2.run(cube.state)
-                        
-                        # if moves_to_solve_phase_2:
-                        #     print("Found 2nd phase solution using Kociemba solver")
-                        #     print(moves_to_solve_phase_2)
-                            
-                        # else:
-                        #     cube.solve()
-                        #     print("Solved using fallback to reseting")
 
                     else:
                         cube.solve()
@@ -177,6 +160,7 @@ def callbacks(app: Dash):
         if solver.moves_to_solve and (triggered_id == "animation-interval" or triggered_id == "btn-solve"):
             disable_animation = False
             cube.apply_move(solver.moves_to_solve.pop(0))
+            print(cube.state)
 
         else:
             disable_animation = True
