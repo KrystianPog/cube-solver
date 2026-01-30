@@ -160,7 +160,6 @@ def callbacks(app: Dash):
         if solver.moves_to_solve and (triggered_id == "animation-interval" or triggered_id == "btn-solve"):
             disable_animation = False
             cube.apply_move(solver.moves_to_solve.pop(0))
-            print(cube.state)
 
         else:
             disable_animation = True
