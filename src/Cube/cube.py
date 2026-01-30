@@ -49,9 +49,9 @@ class Cube:
             self.ESEP = np.array([0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0]).astype(int)
             self.g1_state = "".join([str(i) for i in self.EO]) + "".join([str(i) for i in self.CO]) + "".join([str(i) for i in self.ESEP])
         else:
-            self.EO = np.array(list(g1_state[:12]))
-            self.CO = np.array(list(g1_state[12:20]))
-            self.ESEP = np.array(list(g1_state[20:]))
+            self.EO = np.array(list(g1_state[:12])).astype(int)
+            self.CO = np.array(list(g1_state[12:20])).astype(int)
+            self.ESEP = np.array(list(g1_state[20:])).astype(int)
             self.g1_state = g1_state
 
         if state is None:
@@ -122,6 +122,16 @@ class Cube:
             Whether the cube is solved.
         """
         return np.all(self.state == self.make_cube_state())
+    
+    def is_in_g1(self) -> bool:
+        """Check if cube is in G1 state (all elements corerctly oriented and all E-slice edges are on E-slice)
+        
+                Returns
+        -------
+        bool
+            Whether the cube is in G1 state.
+        """
+        return self.g1_state == "00000000000000000000000011110000"
 
     def solve(self) -> None:
         """Reset the cube to solved state."""

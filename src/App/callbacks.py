@@ -1,11 +1,13 @@
 import dash
 from dash import Dash, Input, Output, State, ALL
 
-from Cube import Cube, IdaStar
+from Cube import Cube, IdaStar, IdaStarKociemba #IdaStarPhase1, IdaStarPhase2, 
 
 
 cube = Cube()
-solver = IdaStar()
+solver = IdaStarKociemba()
+# solver = IdaStarPhase1()
+# solver_phase_2 = IdaStarPhase2()
 
 def callbacks(app: Dash):
     """Callbacks for the Rubik's Cube Simulator app.
@@ -135,11 +137,29 @@ def callbacks(app: Dash):
             elif action == "solve":
                 print("Solving")
                 if cube_size == 2 or cube_size == 3:
-                    moves_to_solve = solver.run(cube.state_to_str())
+                    # moves_to_solve = solver.run(cube.state_to_str())
+                    moves_to_solve = solver.run(cube.g1_state, cube.state)
 
+                    # if moves_to_solve:
+                    #     print("Solved using solver")
+                    #     print(moves_to_solve)
                     if moves_to_solve:
-                        print("Solved using solver")
+                        print("Found solution using Kociemba solver")
                         print(moves_to_solve)
+                        
+                        # while solver.moves_to_solve:
+                        #     disable_animation = False
+                        #     cube.apply_move(solver.moves_to_solve.pop(0)) 
+                        
+                        # moves_to_solve_phase_2 = solver_phase_2.run(cube.state)
+                        
+                        # if moves_to_solve_phase_2:
+                        #     print("Found 2nd phase solution using Kociemba solver")
+                        #     print(moves_to_solve_phase_2)
+                            
+                        # else:
+                        #     cube.solve()
+                        #     print("Solved using fallback to reseting")
 
                     else:
                         cube.solve()
@@ -160,7 +180,6 @@ def callbacks(app: Dash):
 
         else:
             disable_animation = True
-
 
         if cube_dimentions == 2:
             fig = cube.draw_cube_2D()
