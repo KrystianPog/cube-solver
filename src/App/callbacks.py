@@ -1,13 +1,12 @@
 import dash
 from dash import Dash, Input, Output, State, ALL
 
-from Cube import Cube, IdaStar, IdaStarKociemba #IdaStarPhase1, IdaStarPhase2, 
+from Cube import Cube, IdaStar, IdaStarKociemba
 
 
 cube = Cube()
 solver = IdaStarKociemba()
-# solver = IdaStarPhase1()
-# solver_phase_2 = IdaStarPhase2()
+# solver = IdaStar()
 
 def callbacks(app: Dash):
     """Callbacks for the Rubik's Cube Simulator app.
@@ -142,7 +141,7 @@ def callbacks(app: Dash):
 
                     if moves_to_solve:
                         print("Found solution using Kociemba solver")
-                        print(moves_to_solve)
+                        print(" ".join(moves_to_solve))
 
                     else:
                         cube.solve()

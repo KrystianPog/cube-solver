@@ -97,10 +97,7 @@ class Cube:
             Number of cube layers.
         """
         self.__init__(n)
-        # self.EO = np.zeros(12).astype(int)
-        # self.CO = np.zeros(8).astype(int)
-        # self.ESEP = np.array([0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0]).astype(int)
-        # self.g1_state = "".join([str(i) for i in self.EO]) + "".join([str(i) for i in self.CO]) + "".join([str(i) for i in self.ESEP])
+
 
     def make_cube_state(self) -> NDArray[np.uint8]:
         """Initialize cube state as a 3D array of face colors (Order: U, D, L, R, F, B).
@@ -357,7 +354,6 @@ class Cube:
             Move in standard WCA notation (up to three layer moves).
         """
         if move.endswith("2"):
-            # print(move)
             self.apply_move(move[:-1])
             self.apply_move(move[:-1])
             return None
@@ -384,7 +380,15 @@ class Cube:
         
     def update_g1(self, face: str, clockwise: bool):
         """
-        Docstring for update_g1
+        Update G1 state depending on the move that is applied. 
+        This includes updating E-slice edge permutation, edge orientation and corner orientation.
+        
+        Parameters
+        ----------
+        face : str
+            Face signature.
+        clockwise : bool
+            Whether to turn the face clockwise or not.
         """
         new_ESEP = copy.deepcopy(self.ESEP)
         new_CO = copy.deepcopy(self.CO)

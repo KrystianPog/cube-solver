@@ -80,11 +80,13 @@ class IdaStarKociemba:
         self.__init__()
 
     def run(self, state_string_1: str, state: str, max_iter: int = 500) -> list[str]:
-        """Solve the rubix cube using IDA* algorithm.
+        """Solve the Rubik's cube using IDA* algorithm in 2 phases.
 
         Parameters
         ----------
-        state_string : str
+        state_string_1 : str
+            String representing the current orientation and permutation for searching G1.
+        state : str
             String representing the current state of the cube.
         max_iter : int, default=500
             Max number of tries in searching for solution.
@@ -105,7 +107,6 @@ class IdaStarKociemba:
 
             if status: 
                 g1_found = True
-                print(self.moves_to_solve_phase_1)
                 break
 
             self.moves_to_solve_phase_1 = []
@@ -126,7 +127,6 @@ class IdaStarKociemba:
                 if status: 
                     self.replace_double_moves()
                     self.moves_to_solve = self.moves_to_solve_phase_1 + self.moves_to_solve_phase_2
-                    # print(self.moves_to_solve)
                     return self.moves_to_solve
 
                 self.moves_to_solve_phase_2 = []
@@ -201,7 +201,7 @@ class IdaStarKociemba:
         return False
     
     def _search_phase_2(self, state_string: str, g_score: int) -> bool:
-        """Search the game tree using the IDA* algorithm.
+        """Search the game tree for phase 2 using the IDA* algorithm.
 
         Parameters
         ----------
@@ -266,7 +266,7 @@ class IdaStarKociemba:
     
     
     def _get_lookup_table_phase_1(self) -> dict:
-        """Get the lookup table either from a file or create it.
+        """Get the lookup table for phase 1 either from a file or create it.
         
         Returns
         -------
@@ -287,7 +287,7 @@ class IdaStarKociemba:
         return lookup_table
 
     def _build_lookup_table_phase_1(self, max_moves: int = 5) -> dict:
-        """Create a lookup table for determining the best path for solving a rubiks cube.
+        """Create a lookup table phase 1 for determining the best path for solving a rubiks cube.
 
         Parameters
         ----------
@@ -328,7 +328,7 @@ class IdaStarKociemba:
         return lookup_table
     
     def _get_lookup_table_phase_2(self) -> dict:
-        """Get the lookup table either from a file or create it.
+        """Get the lookup table for phase 2 either from a file or create it.
         
         Returns
         -------
@@ -349,11 +349,11 @@ class IdaStarKociemba:
         return lookup_table
 
     def _build_lookup_table_phase_2(self, max_moves: int = 7) -> dict:
-        """Create a lookup table for determining the best path for solving a rubiks cube.
+        """Create a lookup table for phase 2 for determining the best path for solving a rubiks cube.
 
         Parameters
         ----------
-        max_moves : int, default=5
+        max_moves : int, default=7
             Integer representing the max amount of moves alowed.
 
         Returns
