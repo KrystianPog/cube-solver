@@ -1,6 +1,6 @@
 from dash import dcc, html
 
-from Cube import Cube, IdaStar
+from Cube import Cube
 
 
 cube = Cube()

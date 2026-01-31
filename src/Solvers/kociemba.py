@@ -7,7 +7,7 @@ import os
 from Cube import Cube
 
 
-class IdaStarKociemba:
+class Kociemba:
     """IDA* solver for G1 state reduction of the Rubik's cube.
 
     Parameters
@@ -25,8 +25,6 @@ class IdaStarKociemba:
         Minimal threshold value initialized first at None.
     lookup_table : dict | None
         Dictionary containing the lookup_table map initialized first at None.
-    cube_n : int | None
-        Number of layers of the cube initialized first at None.
     moves_to_solve : list[str]
         List of moves needed to solve a given state.
     possible_moves : list[str]
@@ -46,7 +44,6 @@ class IdaStarKociemba:
         self.min_threshold = None
         self.lookup_table = None
 
-        self.cube_n = None
         self.moves_to_solve = []
         self.moves_to_solve_phase_1 = []
         self.moves_to_solve_phase_2 = []
@@ -96,17 +93,14 @@ class IdaStarKociemba:
         list[str]
             List containing the moves taken to solve the cube.
         """
-        # self.cube_n = int(np.sqrt(len(state_string) / 6))
-        self.cube_n = 3
         self.lookup_table_1 = self._get_lookup_table_phase_1()
         self.lookup_table_2 = self._get_lookup_table_phase_2()
+
         iteration = 0
-        g1_found = False
         while iteration < max_iter:
             status = self._search_phase_1(state_string_1, 1)
 
-            if status: 
-                g1_found = True
+            if status:
                 break
 
             self.moves_to_solve_phase_1 = []
@@ -114,18 +108,18 @@ class IdaStarKociemba:
 
             iteration += 1
 
-        if g1_found:
-            # Redo the scramble and G1 state solution to check current state
-            testcube = Cube(self.cube_n, state=state)
+        if status:
+            cube = Cube(state=state)
             for move in self.moves_to_solve_phase_1:
-                testcube.apply_move(move)
-            current_state = testcube.state_to_str()
+                cube.apply_move(move)
+
+            current_state = cube.state_to_str()
+
             iteration = 0
             while iteration < max_iter:
                 status = self._search_phase_2(current_state, 1)
 
-                if status: 
-                    self.replace_double_moves()
+                if status:
                     self.moves_to_solve = self.moves_to_solve_phase_1 + self.moves_to_solve_phase_2
                     return self.moves_to_solve
 
@@ -151,7 +145,7 @@ class IdaStarKociemba:
         bool 
             Boolean representing if the cube has been solved.
         """
-        cube = Cube(self.cube_n, g1_state=state_string)
+        cube = Cube(g1_state=state_string)
 
         if cube.is_in_g1():
             return True
@@ -163,7 +157,7 @@ class IdaStarKociemba:
         best_action = []
 
         for move in self.possible_moves_1:
-            cube = Cube(self.cube_n, g1_state=state_string)
+            cube = Cube(g1_state=state_string)
             cube.apply_move(move)
 
             if cube.is_in_g1():
@@ -215,7 +209,7 @@ class IdaStarKociemba:
         bool 
             Boolean representing if the cube has been solved.
         """
-        cube = Cube(self.cube_n, state=state_string)
+        cube = Cube(state=state_string)
 
         if cube.is_solved():
             return True
@@ -227,7 +221,7 @@ class IdaStarKociemba:
         best_action = []
 
         for move in self.possible_moves_2:
-            cube = Cube(self.cube_n, state=state_string)
+            cube = Cube(state=state_string)
             cube.apply_move(move)
 
             if cube.is_solved():
@@ -273,7 +267,7 @@ class IdaStarKociemba:
         lookup_table : dict
             Dictionary containing the lookup_table map.
         """
-        lookup_table_path = f"src/Cube/Lookup_tables/lookup_table_phase_1_{self.cube_n}x{self.cube_n}.json"
+        lookup_table_path = f"src/Solvers/Lookup_tables/lookup_table_kociemba_phase_1.json"
 
         if not os.path.exists(lookup_table_path):
             lookup_table = self._build_lookup_table_phase_1()
@@ -299,14 +293,14 @@ class IdaStarKociemba:
         lookup_table : dict
             Dictionary containing the lookup_table map.
         """
-        cube = Cube(self.cube_n)
+        cube = Cube()
         state_string = cube.g1_state
 
         lookup_table = {state_string: 0}
         que = [(state_string, 0)]
         node_count = sum([len(self.possible_moves_1) ** (x + 1) for x in range(max_moves + 1)])
 
-        with tqdm(total=node_count, desc="Building lookup table") as pbar:
+        with tqdm(total=node_count, desc="Building lookup table for phase 1") as pbar:
             while que:
                 state_string, distance = que.pop()
 
@@ -314,7 +308,7 @@ class IdaStarKociemba:
                     continue
 
                 for move in self.possible_moves_1:
-                    cube = Cube(self.cube_n, g1_state=state_string)
+                    cube = Cube(g1_state=state_string)
                     cube.apply_move(move)
 
                     new_state_string = cube.g1_state
@@ -335,7 +329,7 @@ class IdaStarKociemba:
         lookup_table : dict
             Dictionary containing the lookup_table map.
         """
-        lookup_table_path = f"src/Cube/Lookup_tables/lookup_table_phase_2_{self.cube_n}x{self.cube_n}.json"
+        lookup_table_path = f"src/Solvers/Lookup_tables/lookup_table_kociemba_phase_2.json"
 
         if not os.path.exists(lookup_table_path):
             lookup_table = self._build_lookup_table_phase_2()
@@ -361,14 +355,14 @@ class IdaStarKociemba:
         lookup_table : dict
             Dictionary containing the lookup_table map.
         """
-        cube = Cube(self.cube_n)
+        cube = Cube()
         state_string = cube.state_to_str()
 
         lookup_table = {state_string: 0}
         que = [(state_string, 0)]
         node_count = sum([len(self.possible_moves_2) ** (x + 1) for x in range(max_moves + 1)])
 
-        with tqdm(total=node_count, desc="Building lookup table") as pbar:
+        with tqdm(total=node_count, desc="Building lookup table for phase 2") as pbar:
             while que:
                 state_string, distance = que.pop()
 
@@ -376,7 +370,7 @@ class IdaStarKociemba:
                     continue
 
                 for move in self.possible_moves_2:
-                    cube = Cube(self.cube_n, state=state_string)
+                    cube = Cube(state=state_string)
                     cube.apply_move(move)
 
                     new_state_string = cube.state_to_str()
@@ -388,13 +382,3 @@ class IdaStarKociemba:
                     pbar.update(1)
 
         return lookup_table
-    
-    
-    def replace_double_moves(self):
-        for i, move in enumerate(self.moves_to_solve_phase_2):
-            if move[-1] == "2":
-                self.moves_to_solve_phase_2[i] = move[:-1]
-                self.moves_to_solve_phase_2.insert(i, move[:-1])            
-    
-
-

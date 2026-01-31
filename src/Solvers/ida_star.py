@@ -89,7 +89,7 @@ class IdaStar:
         while iteration < max_iter:
             status = self._search(state_string, 1)
 
-            if status: 
+            if status:
                 return self.moves_to_solve
 
             self.moves_to_solve = []
@@ -171,7 +171,7 @@ class IdaStar:
         lookup_table : dict
             Dictionary containing the lookup_table map.
         """
-        lookup_table_path = f"src/Cube/Lookup_tables/lookup_table_{self.cube_n}x{self.cube_n}.json"
+        lookup_table_path = f"src/Solvers/Lookup_tables/lookup_table_IDA_{self.cube_n}x{self.cube_n}.json"
 
         if not os.path.exists(lookup_table_path):
             lookup_table = self._build_lookup_table()
@@ -204,7 +204,7 @@ class IdaStar:
         que = [(state_string, 0)]
         node_count = sum([len(self.possible_moves) ** (x + 1) for x in range(max_moves + 1)])
 
-        with tqdm(total=node_count, desc="Building lookup table") as pbar:
+        with tqdm(total=node_count, desc="Building lookup table for IDA*") as pbar:
             while que:
                 state_string, distance = que.pop()
 

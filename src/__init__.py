@@ -1,2 +1,3 @@
 from .App import callbacks, layout
-from .Cube import Cube, IdaStar
+from .Cube import Cube
+from .Solvers import IdaStar, Kociemba
