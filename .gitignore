@@ -4,6 +4,9 @@ lookup_table_*
 # Training sets
 *.npy
 
+# Weights for AI solver
+checkpoint.*
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
