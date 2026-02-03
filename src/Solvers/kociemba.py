@@ -27,8 +27,14 @@ class Kociemba:
         Dictionary containing the lookup_table map initialized first at None.
     moves_to_solve : list[str]
         List of moves needed to solve a given state.
-    possible_moves : list[str]
-        List of possible moves that can be applied to the cube.
+    moves_to_solve_phase_1 : list[str]
+        List of moves needed to solve a given state to g1 state.
+    moves_to_solve_phase_2 : list[str]
+        List of moves needed to solve a given g1 state to a solved state.
+    possible_moves_1 : list[str]
+        List of possible moves in the first stage of the solver.
+    possible_moves_2 : list[str]
+        List of possible moves in the second stage of the solver.
     """
     def __init__(self, max_depth: int = 20) -> None:
         """Initialize the IDA* solver.
@@ -76,15 +82,15 @@ class Kociemba:
         """Reset the solver."""
         self.__init__()
 
-    def run(self, state_string_1: str, state: str, max_iter: int = 500) -> list[str]:
+    def run(self, state_string: str, g1_state: str, max_iter: int = 500) -> list[str]:
         """Solve the Rubik's cube using IDA* algorithm in 2 phases.
 
         Parameters
         ----------
-        state_string_1 : str
-            String representing the current orientation and permutation for searching G1.
-        state : str
+        state_string : str
             String representing the current state of the cube.
+        g1_state : str
+            String representing the current orientation and permutation for searching G1.
         max_iter : int, default=500
             Max number of tries in searching for solution.
 
@@ -98,7 +104,7 @@ class Kociemba:
 
         iteration = 0
         while iteration < max_iter:
-            status = self._search_phase_1(state_string_1, 1)
+            status = self._search_phase_1(g1_state, 1)
 
             if status:
                 break
@@ -109,7 +115,7 @@ class Kociemba:
             iteration += 1
 
         if status:
-            cube = Cube(state=state)
+            cube = Cube(state=state_string)
             for move in self.moves_to_solve_phase_1:
                 cube.apply_move(move)
 
@@ -193,7 +199,7 @@ class Kociemba:
                 return True
 
         return False
-    
+
     def _search_phase_2(self, state_string: str, g_score: int) -> bool:
         """Search the game tree for phase 2 using the IDA* algorithm.
 
@@ -257,11 +263,10 @@ class Kociemba:
                 return True
 
         return False
-    
-    
+
     def _get_lookup_table_phase_1(self) -> dict:
         """Get the lookup table for phase 1 either from a file or create it.
-        
+
         Returns
         -------
         lookup_table : dict
@@ -320,10 +325,10 @@ class Kociemba:
                     pbar.update(1)
 
         return lookup_table
-    
+
     def _get_lookup_table_phase_2(self) -> dict:
         """Get the lookup table for phase 2 either from a file or create it.
-        
+
         Returns
         -------
         lookup_table : dict

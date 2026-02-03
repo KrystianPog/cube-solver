@@ -162,7 +162,7 @@ class IdaStar:
                 return True
 
         return False
-    
+
     def _get_lookup_table(self) -> dict:
         """Get the lookup table either from a file or create it.
         

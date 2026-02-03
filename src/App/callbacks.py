@@ -2,14 +2,15 @@ import dash
 from dash import Dash, Input, Output, State, ALL
 
 from Cube import Cube
-from Solvers import IdaStar, Kociemba
+from Solvers import IdaStar, Kociemba, AiSolver
 
 
 cube = Cube()
+ai_solver = AiSolver()
 ida_star = IdaStar()
 kociemba = Kociemba()
 
-def callbacks(app: Dash):
+def callbacks(app: Dash) -> None:
     """Callbacks for the Rubik's Cube Simulator app.
 
     Parameters
@@ -122,6 +123,7 @@ def callbacks(app: Dash):
 
         if triggered_id == "dropdown-cube-size":
             cube.reset(cube_size)
+            ai_solver.reset()
             ida_star.reset()
             kociemba.reset()
 
@@ -149,16 +151,24 @@ def callbacks(app: Dash):
                         ida_star.reset()
 
                 elif cube_size == 3:
-                    moves_to_solve = kociemba.run(cube.g1_state, cube.state_to_str())
+                    moves_to_solve = ai_solver.run(cube.state_to_str())
 
                     if moves_to_solve:
-                        print("Found solution using Kociemba solver")
+                        print("Found solution using AI solver")
                         print(" ".join(moves_to_solve))
 
                     else:
-                        print("Solved using fallback to reseting")
-                        cube.solve()
-                        kociemba.reset()
+                        ai_solver.reset()
+                        moves_to_solve = kociemba.run(cube.state_to_str(), cube.g1_state)
+
+                        if moves_to_solve:
+                            print("Found solution using Kociemba solver")
+                            print(" ".join(moves_to_solve))
+
+                        else:
+                            print("Solved using fallback to reseting")
+                            cube.solve()
+                            kociemba.reset()
 
                 else:
                     print("Solved using fallback to reseting")
@@ -169,7 +179,11 @@ def callbacks(app: Dash):
                 cube.apply_move(move)
 
 
-        if ida_star.moves_to_solve and (triggered_id == "animation-interval" or triggered_id == "btn-solve"):
+        if ai_solver.moves_to_solve and (triggered_id == "animation-interval" or triggered_id == "btn-solve"):
+            disable_animation = False
+            cube.apply_move(ai_solver.moves_to_solve.pop(0))
+
+        elif ida_star.moves_to_solve and (triggered_id == "animation-interval" or triggered_id == "btn-solve"):
             disable_animation = False
             cube.apply_move(ida_star.moves_to_solve.pop(0))
 
@@ -179,6 +193,7 @@ def callbacks(app: Dash):
 
         else:
             disable_animation = True
+            ai_solver.reset()
             ida_star.reset()
             kociemba.reset()
 

@@ -15,7 +15,9 @@ class Cube:
     n : int, default=3
         Number of cube layers.
     state : None | str | ndarray, default=None
-            None or string / array representation of the cube with size 6 x n x n.
+        None or string / array representation of the cube with size 6 x n x n.
+    g1_state : None | str, default=None
+        E-slice edge permutation, edge orientation and corner orientation in a string format.
 
     Attributes
     ----------
@@ -23,6 +25,14 @@ class Cube:
         Number of cube layers.
     state : None | ndarray
         None or array representation of the cube with size 6 x n x n.
+    g1_state : None | str, default=None
+        E-slice edge permutation, edge orientation and corner orientation in a string format.
+    EO : ndarray
+        Array representing edge orientation.
+    CO : ndarray
+        Array representing corner orientation.
+    ESEP : ndarray
+        Array representing E-slice edge permutation.
     faces : dict
         Dictionary with string faces (U, D, L, R, F, B) as keys and values as ascending natural numbers.
     color : dict
@@ -39,10 +49,19 @@ class Cube:
             Number of cube layers.
         state : None | str | ndarray, default=None
             None or string / array representation of the cube with size 6 x n x n.
+        g1_state : None | str, default=None
+            E-slice edge permutation, edge orientation and corner orientation in a string format.
         """
         self.n = n
-        
-        # G1 state handling
+        self.possible_moves = self.get_possible_moves()
+
+        if state is None:
+            self.state = self.make_cube_state()
+        elif type(state) == str:
+            self.state = np.array(list(state), dtype=np.uint8).reshape(6, n, n)
+        else:
+            self.state = state
+
         if g1_state is None:
             self.EO = np.zeros(12).astype(int)
             self.CO = np.zeros(8).astype(int)
@@ -53,15 +72,6 @@ class Cube:
             self.CO = np.array(list(g1_state[12:20])).astype(int)
             self.ESEP = np.array(list(g1_state[20:])).astype(int)
             self.g1_state = g1_state
-
-        if state is None:
-            self.state = self.make_cube_state()
-
-        elif type(state) == str:
-            self.state = np.array(list(state), dtype=np.uint8).reshape(6, n, n)
-            
-        else:
-            self.state = state
 
         self.faces = {
             "U": 0,
@@ -98,7 +108,6 @@ class Cube:
         """
         self.__init__(n)
 
-
     def make_cube_state(self) -> NDArray[np.uint8]:
         """Initialize cube state as a 3D array of face colors (Order: U, D, L, R, F, B).
 
@@ -113,6 +122,83 @@ class Cube:
             state[i] = i
 
         return state
+    
+    def get_possible_moves(self) -> list[str]:
+        """Get the list of possible moves on a given cube.
+        
+        Returns
+        -------
+        possible_moves : list[str]
+            List containing possible moves on a given cube.
+        """
+        possible_moves = [
+            "F",
+            "R",
+            "U",
+            "B",
+            "L",
+            "D",
+            "F'",
+            "R'",
+            "U'",
+            "B'",
+            "L'",
+            "D'",
+            "F2",
+            "R2",
+            "U2",
+            "B2",
+            "L2",
+            "D2",
+        ]
+
+        if self.n > 3:
+            two_layer_moves = [
+                "Fw",
+                "Rw",
+                "Uw",
+                "Bw",
+                "Lw",
+                "Dw",
+                "Fw'",
+                "Rw'",
+                "Uw'",
+                "Bw'",
+                "Lw'",
+                "Dw'",
+                "Fw2",
+                "Rw2",
+                "Uw2",
+                "Bw2",
+                "Lw2",
+                "Dw2",
+            ]
+            possible_moves.extend(two_layer_moves)
+
+        if self.n > 5:
+            three_layer_moves = [
+                "3Fw",
+                "3Rw",
+                "3Uw",
+                "3Bw",
+                "3Lw",
+                "3Dw",
+                "3Fw'",
+                "3Rw'",
+                "3Uw'",
+                "3Bw'",
+                "3Lw'",
+                "3Dw'",
+                "3Fw2",
+                "3Rw2",
+                "3Uw2",
+                "3Bw2",
+                "3Lw2",
+                "3Dw2",
+            ]
+            possible_moves.extend(three_layer_moves)
+
+        return possible_moves
 
     def is_solved(self) -> bool:
         """Check if cube is solved.
@@ -123,11 +209,11 @@ class Cube:
             Whether the cube is solved.
         """
         return np.all(self.state == self.make_cube_state())
-    
+
     def is_in_g1(self) -> bool:
-        """Check if cube is in G1 state (all elements corerctly oriented and all E-slice edges are on E-slice)
-        
-                Returns
+        """Check if cube is in G1 state (all elements corerctly oriented and all E-slice edges are on E-slice).
+
+        Returns
         -------
         bool
             Whether the cube is in G1 state.
@@ -144,7 +230,7 @@ class Cube:
 
     def state_to_str(self) -> str:
         """Get the cube state in string form.
-        
+
         Returns
         -------
         str
@@ -375,14 +461,13 @@ class Cube:
 
         self.rotate_face(face, clockwise)
         self.rotate_adjacent_edges(face, number_of_edges, clockwise)
-        self.update_g1(face, clockwise)
-        
-        
-    def update_g1(self, face: str, clockwise: bool):
+        self.update_g1(face, clockwise)   
+
+    def update_g1(self, face: str, clockwise: bool) -> None:
         """
         Update G1 state depending on the move that is applied. 
         This includes updating E-slice edge permutation, edge orientation and corner orientation.
-        
+
         Parameters
         ----------
         face : str
@@ -813,7 +898,6 @@ class Cube:
         self.CO = new_CO
         self.EO = new_EO
         self.g1_state = "".join([str(i) for i in self.EO]) + "".join([str(i) for i in self.CO]) + "".join([str(i) for i in self.ESEP])
-    
 
     def generate_scramble(self, number_of_moves: int = 18) -> list[str]:
         """Generate a random scramble sequence in standard WCA notation.
@@ -828,77 +912,11 @@ class Cube:
         scramble : list[str]
             List of moves in standard WCA notation.
         """
-        possible_moves = [
-            "F",
-            "R",
-            "U",
-            "B",
-            "L",
-            "D",
-            "F'",
-            "R'",
-            "U'",
-            "B'",
-            "L'",
-            "D'",
-            "F2",
-            "R2",
-            "U2",
-            "B2",
-            "L2",
-            "D2",
-        ]
+        scramble = [np.random.choice(self.possible_moves)]
 
-        if self.n > 3:
-            two_layer_moves = [
-                "Fw",
-                "Rw",
-                "Uw",
-                "Bw",
-                "Lw",
-                "Dw",
-                "Fw'",
-                "Rw'",
-                "Uw'",
-                "Bw'",
-                "Lw'",
-                "Dw'",
-                "Fw2",
-                "Rw2",
-                "Uw2",
-                "Bw2",
-                "Lw2",
-                "Dw2",
-            ]
-            possible_moves.extend(two_layer_moves)
-
-        if self.n > 5:
-            three_layer_moves = [
-                "3Fw",
-                "3Rw",
-                "3Uw",
-                "3Bw",
-                "3Lw",
-                "3Dw",
-                "3Fw'",
-                "3Rw'",
-                "3Uw'",
-                "3Bw'",
-                "3Lw'",
-                "3Dw'",
-                "3Fw2",
-                "3Rw2",
-                "3Uw2",
-                "3Bw2",
-                "3Lw2",
-                "3Dw2",
-            ]
-            possible_moves.extend(three_layer_moves)
-
-        scramble = [np.random.choice(possible_moves)]
         while len(scramble) < number_of_moves:
             previous_move = scramble[-1]
-            next_move = np.random.choice(possible_moves)
+            next_move = np.random.choice(self.possible_moves)
 
             previous_face = "".join(char for char in previous_move if char.isupper())
             next_face = "".join(char for char in next_move if char.isupper())
@@ -910,7 +928,7 @@ class Cube:
                 scramble.append(next_move)
 
         return scramble
-    
+
     def execute_scramble(self, scramble: list[str]) -> None:
         """Execute a given scramble sequence.
 
@@ -1083,7 +1101,7 @@ class Cube:
                     hoverinfo="none",
                     showlegend=False,
                 )
-    
+
     def draw_cube_3D(self) -> Figure:
         """Create a 3D cube visualisation.
 

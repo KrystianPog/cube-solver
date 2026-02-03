@@ -6,7 +6,13 @@ from Cube import Cube
 cube = Cube()
 
 def layout() -> html.Div:
-    """Layout of the Rubik's Cube Simulator app."""
+    """Layout of the Rubik's Cube Simulator app.
+
+    Returns
+    -------
+    Div
+        Div containing layout of the app.
+    """
     return html.Div(
         [
             dcc.Interval(id="startup-trigger", interval=1, n_intervals=0, max_intervals=1),

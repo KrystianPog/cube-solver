@@ -1,6 +1,9 @@
 # Lookup_tables
 lookup_table_*
 
+# Training sets
+*.npy
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
