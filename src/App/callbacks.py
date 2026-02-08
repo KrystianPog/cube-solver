@@ -1,14 +1,14 @@
 import dash
-from dash import Dash, Input, Output, State, ALL
+from dash import ALL, Dash, Input, Output, State
 
 from Cube import Cube
-from Solvers import IdaStar, Kociemba, AiSolver
-
+from Solvers import AiSolver, IdaStar, Kociemba
 
 cube = Cube()
 ai_solver = AiSolver()
 ida_star = IdaStar()
 kociemba = Kociemba()
+
 
 def callbacks(app: Dash) -> None:
     """Callbacks for the Rubik's Cube Simulator app.
@@ -18,17 +18,15 @@ def callbacks(app: Dash) -> None:
     app : Dash
         Our app in Dash.
     """
+
     @app.callback(
         Input("startup-trigger", "n_intervals"),
     )
-    def on_page_load(
-        n_intervals
-    ):
+    def on_page_load(n_intervals):
         if n_intervals == 1:
             cube.reset()
             ida_star.reset()
             kociemba.reset()
-
 
     @app.callback(
         Output("input-scramble-length", "value"),
@@ -58,7 +56,6 @@ def callbacks(app: Dash) -> None:
 
         return scramble_length
 
-
     @app.callback(
         Output("scramble-output", "children"),
         Input("btn-generate-scramble", "n_clicks"),
@@ -73,7 +70,6 @@ def callbacks(app: Dash) -> None:
 
         return scramble_str
 
-
     @app.callback(
         Output("camera-store", "data"),
         Input("cube-graph", "relayoutData"),
@@ -81,14 +77,13 @@ def callbacks(app: Dash) -> None:
         prevent_initial_call=True,
     )
     def store_camera_state(
-        relayout_data, 
+        relayout_data,
         current_camera,
     ):
         if relayout_data and "scene.camera" in relayout_data:
             return relayout_data["scene.camera"]
 
         return current_camera
-
 
     @app.callback(
         Output("cube-graph", "figure"),
@@ -120,13 +115,11 @@ def callbacks(app: Dash) -> None:
         except:
             triggered_id = str(ctx.triggered_id)
 
-
         if triggered_id == "dropdown-cube-size":
             cube.reset(cube_size)
             ai_solver.reset()
             ida_star.reset()
             kociemba.reset()
-
 
         if triggered_id.startswith("btn-"):
             action = triggered_id.removeprefix("btn-")
@@ -178,7 +171,6 @@ def callbacks(app: Dash) -> None:
                 move = action.replace("-prime", "'")
                 cube.apply_move(move)
 
-
         if ai_solver.moves_to_solve and (triggered_id == "animation-interval" or triggered_id == "btn-solve"):
             disable_animation = False
             cube.apply_move(ai_solver.moves_to_solve.pop(0))
@@ -197,29 +189,23 @@ def callbacks(app: Dash) -> None:
             ida_star.reset()
             kociemba.reset()
 
-
         if cube_dimentions == 2:
             fig = cube.draw_cube_2D()
 
         else:
             fig = cube.draw_cube_3D()
 
-
         if camera_state:
             fig.update_layout(scene_camera=camera_state)
 
-
         return fig, disable_animation
-
 
     @app.callback(
         Output("cube-graph", "config"),
         Input("dropdown-cube-dimentions", "value"),
         prevent_initial_call=True,
     )
-    def change_graph_config(
-        cube_dimentions
-    ):
+    def change_graph_config(cube_dimentions) -> dict[str, bool]:
         if cube_dimentions == 2:
             config = {
                 "displayModeBar": False,
@@ -233,7 +219,6 @@ def callbacks(app: Dash) -> None:
 
         return config
 
-
     @app.callback(
         Output("div-two-layer-moves", "style"),
         Output("div-three-layer-moves", "style"),
@@ -242,7 +227,7 @@ def callbacks(app: Dash) -> None:
     )
     def toggle_div_visibility(
         cube_size,
-    ):
+    ) -> tuple[dict[str, str], dict[str, str]]:
         two_layer_moves_style = {"display": "none"}
         three_layer_moves_style = {"display": "none"}
 

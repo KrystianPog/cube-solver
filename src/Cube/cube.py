@@ -1,10 +1,11 @@
+"""Cube representation and operations on the cube."""
+import copy
+
 import numpy as np
-from numpy.typing import NDArray
 import plotly.express as px
 import plotly.graph_objects as go
+from numpy.typing import NDArray
 from plotly.graph_objects import Figure
-
-import copy
 
 
 class Cube:
@@ -40,6 +41,7 @@ class Cube:
     color_to_rgb : dict
         Dictionary with strings of colors as keys and values as RGB representation of those colors.
     """
+
     def __init__(self, n: int = 3, state: None | str | NDArray[np.uint8] = None, g1_state: None | str = None) -> None:
         """Initialize a Cube.
 
@@ -57,7 +59,7 @@ class Cube:
 
         if state is None:
             self.state = self.make_cube_state()
-        elif type(state) == str:
+        elif type(state) is str:
             self.state = np.array(list(state), dtype=np.uint8).reshape(6, n, n)
         else:
             self.state = state
@@ -66,7 +68,11 @@ class Cube:
             self.EO = np.zeros(12).astype(int)
             self.CO = np.zeros(8).astype(int)
             self.ESEP = np.array([0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0]).astype(int)
-            self.g1_state = "".join([str(i) for i in self.EO]) + "".join([str(i) for i in self.CO]) + "".join([str(i) for i in self.ESEP])
+            self.g1_state = (
+                "".join([str(i) for i in self.EO])
+                + "".join([str(i) for i in self.CO])
+                + "".join([str(i) for i in self.ESEP])
+            )
         else:
             self.EO = np.array(list(g1_state[:12])).astype(int)
             self.CO = np.array(list(g1_state[12:20])).astype(int)
@@ -122,10 +128,10 @@ class Cube:
             state[i] = i
 
         return state
-    
+
     def get_possible_moves(self) -> list[str]:
         """Get the list of possible moves on a given cube.
-        
+
         Returns
         -------
         possible_moves : list[str]
@@ -226,7 +232,11 @@ class Cube:
         self.EO = np.zeros(12).astype(int)
         self.CO = np.zeros(8).astype(int)
         self.ESEP = np.array([0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0]).astype(int)
-        self.g1_state = "".join([str(i) for i in self.EO]) + "".join([str(i) for i in self.CO]) + "".join([str(i) for i in self.ESEP])
+        self.g1_state = (
+            "".join([str(i) for i in self.EO])
+            + "".join([str(i) for i in self.CO])
+            + "".join([str(i) for i in self.ESEP])
+        )
 
     def state_to_str(self) -> str:
         """Get the cube state in string form.
@@ -461,11 +471,11 @@ class Cube:
 
         self.rotate_face(face, clockwise)
         self.rotate_adjacent_edges(face, number_of_edges, clockwise)
-        self.update_g1(face, clockwise)   
+        self.update_g1(face, clockwise)
 
     def update_g1(self, face: str, clockwise: bool) -> None:
         """
-        Update G1 state depending on the move that is applied. 
+        Update G1 state depending on the move that is applied.
         This includes updating E-slice edge permutation, edge orientation and corner orientation.
 
         Parameters
@@ -475,429 +485,194 @@ class Cube:
         clockwise : bool
             Whether to turn the face clockwise or not.
         """
+        
         new_ESEP = copy.deepcopy(self.ESEP)
         new_CO = copy.deepcopy(self.CO)
         new_EO = copy.deepcopy(self.EO)
 
         if face == "U":
             if clockwise:
-                (
-                    new_ESEP[0],
-                    new_ESEP[1],
-                    new_ESEP[2],
-                    new_ESEP[3]
-                ) = (
+                (new_ESEP[0], new_ESEP[1], new_ESEP[2], new_ESEP[3]) = (
                     self.ESEP[3],
                     self.ESEP[0],
                     self.ESEP[1],
-                    self.ESEP[2]
+                    self.ESEP[2],
                 )
-                (
-                    new_CO[0],
-                    new_CO[1],
-                    new_CO[2],
-                    new_CO[3]
-                ) = (
-                    self.CO[3],
-                    self.CO[0],
-                    self.CO[1],
-                    self.CO[2]
-                )
-                (
-                    new_EO[0],
-                    new_EO[1],
-                    new_EO[2],
-                    new_EO[3]
-                ) = (
-                    self.EO[3],
-                    self.EO[0],
-                    self.EO[1],
-                    self.EO[2]
-                )
+                (new_CO[0], new_CO[1], new_CO[2], new_CO[3]) = (self.CO[3], self.CO[0], self.CO[1], self.CO[2])
+                (new_EO[0], new_EO[1], new_EO[2], new_EO[3]) = (self.EO[3], self.EO[0], self.EO[1], self.EO[2])
             else:
-                (
-                    new_ESEP[0],
-                    new_ESEP[1],
-                    new_ESEP[2],
-                    new_ESEP[3]
-                ) = (
+                (new_ESEP[0], new_ESEP[1], new_ESEP[2], new_ESEP[3]) = (
                     self.ESEP[1],
                     self.ESEP[2],
                     self.ESEP[3],
-                    self.ESEP[0]
+                    self.ESEP[0],
                 )
-                (
-                    new_CO[0],
-                    new_CO[1],
-                    new_CO[2],
-                    new_CO[3]
-                ) = (
-                    self.CO[1],
-                    self.CO[2],
-                    self.CO[3],
-                    self.CO[0]
-                )
-                (
-                    new_EO[0],
-                    new_EO[1],
-                    new_EO[2],
-                    new_EO[3]
-                ) = (
-                    self.EO[1],
-                    self.EO[2],
-                    self.EO[3],
-                    self.EO[0]
-                )
+                (new_CO[0], new_CO[1], new_CO[2], new_CO[3]) = (self.CO[1], self.CO[2], self.CO[3], self.CO[0])
+                (new_EO[0], new_EO[1], new_EO[2], new_EO[3]) = (self.EO[1], self.EO[2], self.EO[3], self.EO[0])
         elif face == "D":
             if clockwise:
-                (
-                    new_ESEP[8],
-                    new_ESEP[9],
-                    new_ESEP[10],
-                    new_ESEP[11]
-                ) = (
+                (new_ESEP[8], new_ESEP[9], new_ESEP[10], new_ESEP[11]) = (
                     self.ESEP[11],
                     self.ESEP[8],
                     self.ESEP[9],
-                    self.ESEP[10]
+                    self.ESEP[10],
                 )
-                (
-                    new_CO[4],
-                    new_CO[5],
-                    new_CO[6],
-                    new_CO[7]
-                ) = (
-                    self.CO[7],
-                    self.CO[4],
-                    self.CO[5],
-                    self.CO[6]
-                )
-                (
-                    new_EO[8],
-                    new_EO[9],
-                    new_EO[10],
-                    new_EO[11]
-                ) = (
-                    self.EO[11],
-                    self.EO[8],
-                    self.EO[9],
-                    self.EO[10]
-                )
+                (new_CO[4], new_CO[5], new_CO[6], new_CO[7]) = (self.CO[7], self.CO[4], self.CO[5], self.CO[6])
+                (new_EO[8], new_EO[9], new_EO[10], new_EO[11]) = (self.EO[11], self.EO[8], self.EO[9], self.EO[10])
             else:
-                (
-                    new_ESEP[8],
-                    new_ESEP[9],
-                    new_ESEP[10],
-                    new_ESEP[11]
-                ) = (
+                (new_ESEP[8], new_ESEP[9], new_ESEP[10], new_ESEP[11]) = (
                     self.ESEP[9],
                     self.ESEP[10],
                     self.ESEP[11],
-                    self.ESEP[8]
+                    self.ESEP[8],
                 )
-                (
-                    new_CO[4],
-                    new_CO[5],
-                    new_CO[6],
-                    new_CO[7]
-                ) = (
-                    self.CO[5],
-                    self.CO[6],
-                    self.CO[7],
-                    self.CO[4]
-                )
-                (
-                    new_EO[8],
-                    new_EO[9],
-                    new_EO[10],
-                    new_EO[11]
-                ) = (
-                    self.EO[9],
-                    self.EO[10],
-                    self.EO[11],
-                    self.EO[8]
-                )
+                (new_CO[4], new_CO[5], new_CO[6], new_CO[7]) = (self.CO[5], self.CO[6], self.CO[7], self.CO[4])
+                (new_EO[8], new_EO[9], new_EO[10], new_EO[11]) = (self.EO[9], self.EO[10], self.EO[11], self.EO[8])
         elif face == "L":
             if clockwise:
-                (
-                    new_ESEP[3],
-                    new_ESEP[6],
-                    new_ESEP[11],
-                    new_ESEP[7]
-                ) = (
+                (new_ESEP[3], new_ESEP[6], new_ESEP[11], new_ESEP[7]) = (
                     self.ESEP[7],
                     self.ESEP[3],
                     self.ESEP[6],
-                    self.ESEP[11]
+                    self.ESEP[11],
                 )
-                (
-                    new_CO[2],
-                    new_CO[7],
-                    new_CO[6],
-                    new_CO[3]
-                ) = (
+                (new_CO[2], new_CO[7], new_CO[6], new_CO[3]) = (
                     (self.CO[3] + 1) % 3,
                     (self.CO[2] + 2) % 3,
                     (self.CO[7] + 1) % 3,
-                    (self.CO[6] + 2) % 3
+                    (self.CO[6] + 2) % 3,
                 )
-                (
-                    new_EO[3],
-                    new_EO[6],
-                    new_EO[11],
-                    new_EO[7]
-                ) = (
-                    self.EO[7],
-                    self.EO[3],
-                    self.EO[6],
-                    self.EO[11]
-                )
+                (new_EO[3], new_EO[6], new_EO[11], new_EO[7]) = (self.EO[7], self.EO[3], self.EO[6], self.EO[11])
             else:
-                (
-                    new_ESEP[3],
-                    new_ESEP[6],
-                    new_ESEP[11],
-                    new_ESEP[7]
-                ) = (
+                (new_ESEP[3], new_ESEP[6], new_ESEP[11], new_ESEP[7]) = (
                     self.ESEP[6],
                     self.ESEP[11],
                     self.ESEP[7],
-                    self.ESEP[3]
+                    self.ESEP[3],
                 )
-                (
-                    new_CO[2],
-                    new_CO[7],
-                    new_CO[6],
-                    new_CO[3]
-                ) = (
+                (new_CO[2], new_CO[7], new_CO[6], new_CO[3]) = (
                     (self.CO[7] + 1) % 3,
                     (self.CO[6] + 2) % 3,
                     (self.CO[3] + 1) % 3,
-                    (self.CO[2] + 2) % 3
+                    (self.CO[2] + 2) % 3,
                 )
-                (
-                    new_EO[3],
-                    new_EO[6],
-                    new_EO[11],
-                    new_EO[7]
-                ) = (
-                    self.EO[6],
-                    self.EO[11],
-                    self.EO[7],
-                    self.EO[3]
-                )
+                (new_EO[3], new_EO[6], new_EO[11], new_EO[7]) = (self.EO[6], self.EO[11], self.EO[7], self.EO[3])
         elif face == "R":
             if clockwise:
-                (
-                    new_ESEP[1],
-                    new_ESEP[4],
-                    new_ESEP[9],
-                    new_ESEP[5]
-                ) = (
+                (new_ESEP[1], new_ESEP[4], new_ESEP[9], new_ESEP[5]) = (
                     self.ESEP[5],
                     self.ESEP[1],
                     self.ESEP[4],
-                    self.ESEP[9]
+                    self.ESEP[9],
                 )
-                (
-                    new_CO[0],
-                    new_CO[5],
-                    new_CO[4],
-                    new_CO[1]
-                ) = (
+                (new_CO[0], new_CO[5], new_CO[4], new_CO[1]) = (
                     (self.CO[1] + 1) % 3,
                     (self.CO[0] + 2) % 3,
                     (self.CO[5] + 1) % 3,
-                    (self.CO[4] + 2) % 3
+                    (self.CO[4] + 2) % 3,
                 )
-                (
-                    new_EO[1],
-                    new_EO[4],
-                    new_EO[9],
-                    new_EO[5]
-                ) = (
-                    self.EO[5],
-                    self.EO[1],
-                    self.EO[4],
-                    self.EO[9]
-                )
+                (new_EO[1], new_EO[4], new_EO[9], new_EO[5]) = (self.EO[5], self.EO[1], self.EO[4], self.EO[9])
             else:
-                (
-                    new_ESEP[1],
-                    new_ESEP[4],
-                    new_ESEP[9],
-                    new_ESEP[5]
-                ) = (
+                (new_ESEP[1], new_ESEP[4], new_ESEP[9], new_ESEP[5]) = (
                     self.ESEP[4],
                     self.ESEP[9],
                     self.ESEP[5],
-                    self.ESEP[1]
+                    self.ESEP[1],
                 )
-                (
-                    new_CO[0],
-                    new_CO[5],
-                    new_CO[4],
-                    new_CO[1]
-                ) = (
+                (new_CO[0], new_CO[5], new_CO[4], new_CO[1]) = (
                     (self.CO[5] + 1) % 3,
                     (self.CO[4] + 2) % 3,
                     (self.CO[1] + 1) % 3,
-                    (self.CO[0] + 2) % 3
+                    (self.CO[0] + 2) % 3,
                 )
-                (
-                    new_EO[1],
-                    new_EO[4],
-                    new_EO[9],
-                    new_EO[5]
-                ) = (
-                    self.EO[4],
-                    self.EO[9],
-                    self.EO[5],
-                    self.EO[1]
-                )
+                (new_EO[1], new_EO[4], new_EO[9], new_EO[5]) = (self.EO[4], self.EO[9], self.EO[5], self.EO[1])
         elif face == "F":
             if clockwise:
-                (
-                    new_ESEP[2],
-                    new_ESEP[5],
-                    new_ESEP[8],
-                    new_ESEP[6]
-                ) = (
+                (new_ESEP[2], new_ESEP[5], new_ESEP[8], new_ESEP[6]) = (
                     self.ESEP[6],
                     self.ESEP[2],
                     self.ESEP[5],
-                    self.ESEP[8]
+                    self.ESEP[8],
                 )
-                (
-                    new_CO[1],
-                    new_CO[4],
-                    new_CO[7],
-                    new_CO[2]
-                ) = (
+                (new_CO[1], new_CO[4], new_CO[7], new_CO[2]) = (
                     (self.CO[2] + 1) % 3,
                     (self.CO[1] + 2) % 3,
                     (self.CO[4] + 1) % 3,
-                    (self.CO[7] + 2) % 3
+                    (self.CO[7] + 2) % 3,
                 )
-                (
-                    new_EO[2],
-                    new_EO[5],
-                    new_EO[8],
-                    new_EO[6]
-                ) = (
+                (new_EO[2], new_EO[5], new_EO[8], new_EO[6]) = (
                     (self.EO[6] + 1) % 2,
                     (self.EO[2] + 1) % 2,
                     (self.EO[5] + 1) % 2,
-                    (self.EO[8] + 1) % 2
+                    (self.EO[8] + 1) % 2,
                 )
             else:
-                (
-                    new_ESEP[2],
-                    new_ESEP[5],
-                    new_ESEP[8],
-                    new_ESEP[6]
-                ) = (
+                (new_ESEP[2], new_ESEP[5], new_ESEP[8], new_ESEP[6]) = (
                     self.ESEP[5],
                     self.ESEP[8],
                     self.ESEP[6],
-                    self.ESEP[2]
+                    self.ESEP[2],
                 )
-                (
-                    new_CO[1],
-                    new_CO[4],
-                    new_CO[7],
-                    new_CO[2]
-                ) = (
+                (new_CO[1], new_CO[4], new_CO[7], new_CO[2]) = (
                     (self.CO[4] + 1) % 3,
                     (self.CO[7] + 2) % 3,
                     (self.CO[2] + 1) % 3,
-                    (self.CO[1] + 2) % 3
+                    (self.CO[1] + 2) % 3,
                 )
-                (
-                    new_EO[2],
-                    new_EO[5],
-                    new_EO[8],
-                    new_EO[6]
-                ) = (
+                (new_EO[2], new_EO[5], new_EO[8], new_EO[6]) = (
                     (self.EO[5] + 1) % 2,
                     (self.EO[8] + 1) % 2,
                     (self.EO[6] + 1) % 2,
-                    (self.EO[2] + 1) % 2
+                    (self.EO[2] + 1) % 2,
                 )
         elif face == "B":
             if clockwise:
-                (
-                    new_ESEP[0],
-                    new_ESEP[7],
-                    new_ESEP[10],
-                    new_ESEP[4]
-                ) = (
+                (new_ESEP[0], new_ESEP[7], new_ESEP[10], new_ESEP[4]) = (
                     self.ESEP[4],
                     self.ESEP[0],
                     self.ESEP[7],
-                    self.ESEP[10]
+                    self.ESEP[10],
                 )
-                (
-                    new_CO[3],
-                    new_CO[6],
-                    new_CO[5],
-                    new_CO[0]
-                ) = (
+                (new_CO[3], new_CO[6], new_CO[5], new_CO[0]) = (
                     (self.CO[0] + 1) % 3,
                     (self.CO[3] + 2) % 3,
                     (self.CO[6] + 1) % 3,
-                    (self.CO[5] + 2) % 3
+                    (self.CO[5] + 2) % 3,
                 )
-                (
-                    new_EO[0],
-                    new_EO[7],
-                    new_EO[10],
-                    new_EO[4]
-                ) = (
+                (new_EO[0], new_EO[7], new_EO[10], new_EO[4]) = (
                     (self.EO[4] + 1) % 2,
                     (self.EO[0] + 1) % 2,
                     (self.EO[7] + 1) % 2,
-                    (self.EO[10] + 1) % 2
+                    (self.EO[10] + 1) % 2,
                 )
             else:
-                (
-                    new_ESEP[0],
-                    new_ESEP[7],
-                    new_ESEP[10],
-                    new_ESEP[4]
-                ) = (
+                (new_ESEP[0], new_ESEP[7], new_ESEP[10], new_ESEP[4]) = (
                     self.ESEP[7],
                     self.ESEP[10],
                     self.ESEP[4],
-                    self.ESEP[0]
+                    self.ESEP[0],
                 )
-                (
-                    new_CO[3],
-                    new_CO[6],
-                    new_CO[5],
-                    new_CO[0]
-                ) = (
+                (new_CO[3], new_CO[6], new_CO[5], new_CO[0]) = (
                     (self.CO[6] + 1) % 3,
                     (self.CO[5] + 2) % 3,
                     (self.CO[0] + 1) % 3,
-                    (self.CO[3] + 2) % 3
+                    (self.CO[3] + 2) % 3,
                 )
-                (
-                    new_EO[0],
-                    new_EO[7],
-                    new_EO[10],
-                    new_EO[4]
-                ) = (
+                (new_EO[0], new_EO[7], new_EO[10], new_EO[4]) = (
                     (self.EO[7] + 1) % 2,
                     (self.EO[10] + 1) % 2,
                     (self.EO[4] + 1) % 2,
-                    (self.EO[0] + 1) % 2
+                    (self.EO[0] + 1) % 2,
                 )
 
         self.ESEP = new_ESEP
         self.CO = new_CO
         self.EO = new_EO
-        self.g1_state = "".join([str(i) for i in self.EO]) + "".join([str(i) for i in self.CO]) + "".join([str(i) for i in self.ESEP])
+        self.g1_state = (
+            "".join([str(i) for i in self.EO])
+            + "".join([str(i) for i in self.CO])
+            + "".join([str(i) for i in self.ESEP])
+        )
 
     def generate_scramble(self, number_of_moves: int = 18) -> list[str]:
         """Generate a random scramble sequence in standard WCA notation.
@@ -952,29 +727,37 @@ class Cube:
             (0, self.n),
             (self.n, 0),
             (self.n, self.n),
-            (self.n, 2*self.n),
-            (self.n, 3*self.n),
-            (2*self.n, self.n),
+            (self.n, 2 * self.n),
+            (self.n, 3 * self.n),
+            (2 * self.n, self.n),
         ]
         grid = []
 
         for r0, c0 in face_positions:
             r1, c1 = r0 + self.n, c0 + self.n
             for y in range(self.n + 1):
-                grid.append(dict(
-                    type="line",
-                    x0=c0 - 0.5, y0=r0 + y - 0.5,
-                    x1=c1 - 0.5, y1=r0 + y - 0.5,
-                    line=dict(color="black", width=1)
-                ))
+                grid.append(
+                    dict(
+                        type="line",
+                        x0=c0 - 0.5,
+                        y0=r0 + y - 0.5,
+                        x1=c1 - 0.5,
+                        y1=r0 + y - 0.5,
+                        line=dict(color="black", width=1),
+                    )
+                )
 
             for x in range(self.n + 1):
-                grid.append(dict(
-                    type="line",
-                    x0=c0 + x - 0.5, y0=r0 - 0.5,
-                    x1=c0 + x - 0.5, y1=r1 - 0.5,
-                    line=dict(color="black", width=1)
-                ))
+                grid.append(
+                    dict(
+                        type="line",
+                        x0=c0 + x - 0.5,
+                        y0=r0 - 0.5,
+                        x1=c0 + x - 0.5,
+                        y1=r1 - 0.5,
+                        line=dict(color="black", width=1),
+                    )
+                )
 
         return grid
 
@@ -1024,7 +807,9 @@ class Cube:
 
         return fig
 
-    def _calculate_corners(self, center: NDArray[np.float64], u_vec: NDArray[np.float64], v_vec: NDArray[np.float64]) -> list[NDArray[np.float64]]:
+    def _calculate_corners(
+        self, center: NDArray[np.float64], u_vec: NDArray[np.float64], v_vec: NDArray[np.float64]
+    ) -> list[NDArray[np.float64]]:
         """Calculate corners of stickers in 3D visualisations.
 
         Parameters
@@ -1045,7 +830,7 @@ class Cube:
             center - u_vec / 2 - v_vec / 2,
             center + u_vec / 2 - v_vec / 2,
             center + u_vec / 2 + v_vec / 2,
-            center - u_vec / 2 + v_vec / 2
+            center - u_vec / 2 + v_vec / 2,
         ]
 
         return corners
@@ -1068,14 +853,18 @@ class Cube:
         x, y, z = zip(*corners)
 
         return go.Mesh3d(
-                    x=x, y=y, z=z,
-                    i=[0, 0], j=[1, 2], k=[2, 3],
-                    color=color,
-                    opacity=1.0,
-                    flatshading=True,
-                    showscale=False,
-                )
-    
+            x=x,
+            y=y,
+            z=z,
+            i=[0, 0],
+            j=[1, 2],
+            k=[2, 3],
+            color=color,
+            opacity=1.0,
+            flatshading=True,
+            showscale=False,
+        )
+
     def _create_border_lines(self, corners: list[NDArray[np.float64]]) -> go.Scatter3d:
         """Create black border lines for a square using Scatter3d.
 
@@ -1095,12 +884,14 @@ class Cube:
         z += (z[0],)
 
         return go.Scatter3d(
-                    x=x, y=y, z=z,
-                    mode="lines",
-                    line=dict(color="black", width=6),
-                    hoverinfo="none",
-                    showlegend=False,
-                )
+            x=x,
+            y=y,
+            z=z,
+            mode="lines",
+            line=dict(color="black", width=6),
+            hoverinfo="none",
+            showlegend=False,
+        )
 
     def draw_cube_3D(self) -> Figure:
         """Create a 3D cube visualisation.
@@ -1125,7 +916,7 @@ class Cube:
             for i in range(self.n):
                 for j in range(self.n):
                     offset_u = -(i - (self.n - 1) / 2)
-                    offset_v = (j - (self.n - 1) / 2)
+                    offset_v = j - (self.n - 1) / 2
                     center = normal * (self.n / 2) + u_dir * offset_u + v_dir * offset_v
 
                     corners = self._calculate_corners(center, u_dir, v_dir)

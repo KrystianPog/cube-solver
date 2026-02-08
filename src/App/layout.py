@@ -1,9 +1,10 @@
+"""App layout for the Rubik's Cube Simulator."""
 from dash import dcc, html
 
 from Cube import Cube
 
-
 cube = Cube()
+
 
 def layout() -> html.Div:
     """Layout of the Rubik's Cube Simulator app.
@@ -68,7 +69,7 @@ def layout() -> html.Div:
                         style={"marginLeft": "10px"},
                     ),
                     html.Span(
-                        id="scramble-output", 
+                        id="scramble-output",
                         style={"textAlign": "center", "fontSize": 16, "marginLeft": "10px"},
                     ),
                 ],
@@ -79,7 +80,9 @@ def layout() -> html.Div:
                     html.Button("Solve", id="btn-solve"),
                 ],
             ),
-            dcc.Graph(id="cube-graph", figure=cube.draw_cube_3D(), config={"scrollZoom": False, "displayModeBar": False}),
+            dcc.Graph(
+                id="cube-graph", figure=cube.draw_cube_3D(), config={"scrollZoom": False, "displayModeBar": False}
+            ),
             dcc.Interval(id="animation-interval", interval=200, n_intervals=0, disabled=True),
             dcc.Store(id="camera-store"),
             html.Div(

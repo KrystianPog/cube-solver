@@ -1,7 +1,8 @@
+"""Main entry point for the Dash application."""
+
 from dash import Dash
 
 from App import callbacks, layout
-
 
 app = Dash(__name__)
 

@@ -1,8 +1,10 @@
-import numpy as np
-from tqdm import tqdm
+"""Solver for the Rubik's cube using the Kociemba algorithm with two phases of IDA* search."""
 
 import json
 import os
+
+import numpy as np
+from tqdm import tqdm
 
 from Cube import Cube
 
@@ -36,6 +38,7 @@ class Kociemba:
     possible_moves_2 : list[str]
         List of possible moves in the second stage of the solver.
     """
+
     def __init__(self, max_depth: int = 20) -> None:
         """Initialize the IDA* solver.
 
@@ -148,7 +151,7 @@ class Kociemba:
 
         Returns
         -------
-        bool 
+        bool
             Boolean representing if the cube has been solved.
         """
         cube = Cube(g1_state=state_string)
@@ -195,7 +198,7 @@ class Kociemba:
             self.moves_to_solve_phase_1.append(next_move)
             status = self._search_phase_1(next_cube_str, g_score + min_val)
 
-            if status: 
+            if status:
                 return True
 
         return False
@@ -212,7 +215,7 @@ class Kociemba:
 
         Returns
         -------
-        bool 
+        bool
             Boolean representing if the cube has been solved.
         """
         cube = Cube(state=state_string)
@@ -259,7 +262,7 @@ class Kociemba:
             self.moves_to_solve_phase_2.append(next_move)
             status = self._search_phase_2(next_cube_str, g_score + min_val)
 
-            if status: 
+            if status:
                 return True
 
         return False
@@ -272,7 +275,7 @@ class Kociemba:
         lookup_table : dict
             Dictionary containing the lookup_table map.
         """
-        lookup_table_path = f"src/Solvers/Lookup_tables/lookup_table_kociemba_phase_1.json"
+        lookup_table_path = "src/Solvers/Lookup_tables/lookup_table_kociemba_phase_1.json"
 
         if not os.path.exists(lookup_table_path):
             lookup_table = self._build_lookup_table_phase_1()
@@ -334,7 +337,7 @@ class Kociemba:
         lookup_table : dict
             Dictionary containing the lookup_table map.
         """
-        lookup_table_path = f"src/Solvers/Lookup_tables/lookup_table_kociemba_phase_2.json"
+        lookup_table_path = "src/Solvers/Lookup_tables/lookup_table_kociemba_phase_2.json"
 
         if not os.path.exists(lookup_table_path):
             lookup_table = self._build_lookup_table_phase_2()

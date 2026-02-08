@@ -1,8 +1,10 @@
-import numpy as np
-from tqdm import tqdm
+"""Simple IDA* solver for the Rubik's cube."""
 
 import json
 import os
+
+import numpy as np
+from tqdm import tqdm
 
 from Cube import Cube
 
@@ -32,6 +34,7 @@ class IdaStar:
     possible_moves : list[str]
         List of possible moves that can be applied to the cube.
     """
+
     def __init__(self, max_depth: int = 20) -> None:
         """Initialize the IDA* solver.
 
@@ -111,7 +114,7 @@ class IdaStar:
 
         Returns
         -------
-        bool 
+        bool
             Boolean representing if the cube has been solved.
         """
         cube = Cube(self.cube_n, state=state_string)
@@ -158,14 +161,14 @@ class IdaStar:
             self.moves_to_solve.append(next_move)
             status = self._search(next_cube_str, g_score + min_val)
 
-            if status: 
+            if status:
                 return True
 
         return False
 
     def _get_lookup_table(self) -> dict:
         """Get the lookup table either from a file or create it.
-        
+
         Returns
         -------
         lookup_table : dict

@@ -1,15 +1,16 @@
-import numpy as np
-from numpy.typing import NDArray
 import os
 from typing import Tuple
+
+import numpy as np
+from numpy.typing import NDArray
 
 # Disable tensorflow warnings
 os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
 
 from tensorflow.keras import Sequential
-from tensorflow.keras.activations import relu, softmax
-from tensorflow.keras.callbacks import ModelCheckpoint, EarlyStopping, TensorBoard
+# from tensorflow.keras.activations import relu, softmax
+from tensorflow.keras.callbacks import EarlyStopping, ModelCheckpoint, TensorBoard
 from tensorflow.keras.layers import Dense, Input
 
 from Cube import Cube
@@ -45,6 +46,7 @@ class AiSolver:
     possible_moves : list[str]
         List of possible moves that can be applied to the cube.
     """
+
     def __init__(self, training_size: int = 100000, batch_size: int = 512, epochs: int = 10):
         """Initialize the AI solver.
 
@@ -163,7 +165,7 @@ class AiSolver:
         return data
 
     def _get_data(self) -> Tuple[NDArray[np.uint8], NDArray[np.uint8]]:
-        """Loads data then returns features and labels.
+        """Load data then return features and labels.
 
         Returns
         -------
@@ -182,25 +184,27 @@ class AiSolver:
         return X, Y
 
     def _create_model(self) -> Sequential:
-        """Defines model layers and compiles model.
+        """Define model layers and compile model.
 
         Returns
         -------
         model : Sequential
             Model to solve the cube.
         """
-        model = Sequential([
-            Input(shape=(54,)),
-            Dense(units=4096, activation="relu", name="dense_0"),
-            Dense(units=2048, activation="relu", name="dense_1"),
-            Dense(units=1024, activation="relu", name="dense_2"),
-            Dense(units=512, activation="relu", name="dense_3"),
-            Dense(units=256, activation="relu", name="dense_4"),
-            Dense(units=128, activation="relu", name="dense_5"),
-            Dense(units=64, activation="relu", name="dense_6"),
-            Dense(units=32, activation="relu", name="dense_7"),
-            Dense(units=18, activation="softmax", name="dense_8"),
-        ])
+        model = Sequential(
+            [
+                Input(shape=(54,)),
+                Dense(units=4096, activation="relu", name="dense_0"),
+                Dense(units=2048, activation="relu", name="dense_1"),
+                Dense(units=1024, activation="relu", name="dense_2"),
+                Dense(units=512, activation="relu", name="dense_3"),
+                Dense(units=256, activation="relu", name="dense_4"),
+                Dense(units=128, activation="relu", name="dense_5"),
+                Dense(units=64, activation="relu", name="dense_6"),
+                Dense(units=32, activation="relu", name="dense_7"),
+                Dense(units=18, activation="softmax", name="dense_8"),
+            ]
+        )
 
         model.compile(loss="sparse_categorical_crossentropy", optimizer="adam", metrics=["accuracy"])
 
@@ -214,7 +218,9 @@ class AiSolver:
         checkpoint, earlyStopping, tensorboard : Tuple[ModelCheckpoint, EarlyStopping, TensorBoard]
             The tuple of checkpoint, earlyStopping and tensorboard.
         """
-        checkpoint = ModelCheckpoint(filepath=self.checkpoint_path, monitor="val_loss", verbose=1, save_weights_only=True, save_best_only=True)
+        checkpoint = ModelCheckpoint(
+            filepath=self.checkpoint_path, monitor="val_loss", verbose=1, save_weights_only=True, save_best_only=True
+        )
         early_stopping = EarlyStopping(monitor="val_loss", patience=3, verbose=1)
         tensorboard = TensorBoard(log_dir=self.log_directory)
 
@@ -269,7 +275,7 @@ class AiSolver:
             Predicted move.
         """
         flatten_state = np.array(list(state_str), dtype=np.uint8)
-        stickers = np.reshape(flatten_state, (1,54))
+        stickers = np.reshape(flatten_state, (1, 54))
 
         pred = np.argmax(self.model.predict(stickers, verbose=0), axis=-1)
         move = self.possible_moves[int(pred)]
