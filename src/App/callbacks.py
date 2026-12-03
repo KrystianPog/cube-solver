@@ -30,7 +30,7 @@ def callbacks(app: Dash) -> None:
 
     @app.callback(
         Output("input-scramble-length", "value"),
-        Input("dropdown-cube-size", "value"),
+        Input("select-cube-size", "value"),
         prevent_initial_call=True,
     )
     def change_scramble_length(
@@ -88,8 +88,8 @@ def callbacks(app: Dash) -> None:
     @app.callback(
         Output("cube-graph", "figure"),
         Output("animation-interval", "disabled"),
-        Input("dropdown-cube-dimentions", "value"),
-        Input("dropdown-cube-size", "value"),
+        Input("select-cube-view", "value"),
+        Input("select-cube-size", "value"),
         State("camera-store", "data"),
         State("scramble-output", "children"),
         Input("btn-scramble", "n_clicks"),
@@ -115,7 +115,7 @@ def callbacks(app: Dash) -> None:
         except:
             triggered_id = str(ctx.triggered_id)
 
-        if triggered_id == "dropdown-cube-size":
+        if triggered_id == "select-cube-size":
             cube.reset(cube_size)
             ai_solver.reset()
             ida_star.reset()
@@ -202,7 +202,7 @@ def callbacks(app: Dash) -> None:
 
     @app.callback(
         Output("cube-graph", "config"),
-        Input("dropdown-cube-dimentions", "value"),
+        Input("select-cube-view", "value"),
         prevent_initial_call=True,
     )
     def change_graph_config(cube_dimentions) -> dict[str, bool]:
@@ -220,21 +220,15 @@ def callbacks(app: Dash) -> None:
         return config
 
     @app.callback(
-        Output("div-two-layer-moves", "style"),
-        Output("div-three-layer-moves", "style"),
-        Input("dropdown-cube-size", "value"),
+        Output("div-two-layer-moves", "className"),
+        Output("div-three-layer-moves", "className"),
+        Input("select-cube-size", "value"),
         prevent_initial_call=True,
     )
     def toggle_div_visibility(
         cube_size,
-    ) -> tuple[dict[str, str], dict[str, str]]:
-        two_layer_moves_style = {"display": "none"}
-        three_layer_moves_style = {"display": "none"}
+    ) -> tuple[str, str]:
+        two_layer_moves_class = "move-group" if cube_size > 3 else "move-group is-hidden"
+        three_layer_moves_class = "move-group" if cube_size > 5 else "move-group is-hidden"
 
-        if cube_size > 3:
-            two_layer_moves_style = {"display": "block"}
-
-        if cube_size > 5:
-            three_layer_moves_style = {"display": "block"}
-
-        return two_layer_moves_style, three_layer_moves_style
+        return two_layer_moves_class, three_layer_moves_class

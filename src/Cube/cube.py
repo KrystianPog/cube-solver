@@ -1,8 +1,8 @@
 """Cube representation and operations on the cube."""
 import copy
+from functools import lru_cache
 
 import numpy as np
-import plotly.express as px
 import plotly.graph_objects as go
 from numpy.typing import NDArray
 from plotly.graph_objects import Figure
@@ -96,12 +96,12 @@ class Cube:
             5: "blue",
         }
         self.color_to_rgb = {
-            "white": "rgb(255, 255, 255)",
-            "yellow": "rgb(255, 255, 0)",
-            "orange": "rgb(255, 165, 0)",
-            "red": "rgb(255, 0, 0)",
-            "green": "rgb(0, 255, 0)",
-            "blue": "rgb(0, 0, 255)",
+            "white": "#FFFFFF",
+            "yellow": "#FFD500",
+            "orange": "#FF5800",
+            "red": "#B71234",
+            "green": "#009B48",
+            "blue": "#0046AD",
         }
 
     def reset(self, n: int = 3) -> None:
@@ -715,226 +715,221 @@ class Cube:
         for move in scramble:
             self.apply_move(move)
 
-    def _add_grid_lines(self) -> list[dict]:
-        """Add black grid lines around stickers for each face in 2D.
+    def _palette(self) -> list[str]:
+        """Get the sticker colors ordered by sticker value (U, D, L, R, F, B).
 
         Returns
         -------
-        grid : list[dict]
-            2D black grid lines.
+        list[str]
+            Hex colors indexed by the numbers stored in the cube state.
         """
-        face_positions = [
-            (0, self.n),
-            (self.n, 0),
-            (self.n, self.n),
-            (self.n, 2 * self.n),
-            (self.n, 3 * self.n),
-            (2 * self.n, self.n),
-        ]
-        grid = []
-
-        for r0, c0 in face_positions:
-            r1, c1 = r0 + self.n, c0 + self.n
-            for y in range(self.n + 1):
-                grid.append(
-                    dict(
-                        type="line",
-                        x0=c0 - 0.5,
-                        y0=r0 + y - 0.5,
-                        x1=c1 - 0.5,
-                        y1=r0 + y - 0.5,
-                        line=dict(color="black", width=1),
-                    )
-                )
-
-            for x in range(self.n + 1):
-                grid.append(
-                    dict(
-                        type="line",
-                        x0=c0 + x - 0.5,
-                        y0=r0 - 0.5,
-                        x1=c0 + x - 0.5,
-                        y1=r1 - 0.5,
-                        line=dict(color="black", width=1),
-                    )
-                )
-
-        return grid
+        return [self.color_to_rgb[self.color[i]] for i in range(6)]
 
     def draw_cube_2D(self) -> Figure:
-        """Create a 2D cube visualisation.
+        """Create a 2D cube visualisation (unfolded net).
 
         Returns
         -------
         fig : Figure
             2D representation of a cube.
         """
-        nones = np.array([[None] * self.n] * self.n)
+        n = self.n
+        gaps = np.full((n, n), np.nan)
 
-        row_1 = np.concatenate([nones, self.state[self.faces["U"]], nones, nones], axis=1)
-        row_2 = np.concatenate(
-            [
-                self.state[self.faces["L"]],
-                self.state[self.faces["F"]],
-                self.state[self.faces["R"]],
-                self.state[self.faces["B"]],
-            ],
-            axis=1,
+        def face(name: str) -> NDArray[np.float64]:
+            return self.state[self.faces[name]].astype(float)
+
+        net = np.block([[gaps, face("U"), gaps, gaps], [face("L"), face("F"), face("R"), face("B")], [gaps, face("D"), gaps, gaps]])
+
+        colorscale = []
+        for i, color in enumerate(self._palette()):
+            colorscale += [[i / 6, color], [(i + 1) / 6, color]]
+
+        face_positions = [(0, n), (n, 0), (n, n), (n, 2 * n), (n, 3 * n), (2 * n, n)]
+        outlines = [
+            dict(
+                type="rect",
+                x0=c0 - 0.5,
+                y0=r0 - 0.5,
+                x1=c0 + n - 0.5,
+                y1=r0 + n - 0.5,
+                line=dict(color=BODY_COLOR, width=4),
+                layer="above",
+            )
+            for r0, c0 in face_positions
+        ]
+
+        fig = go.Figure(
+            go.Heatmap(
+                z=net,
+                colorscale=colorscale,
+                zmin=-0.5,
+                zmax=5.5,
+                showscale=False,
+                xgap=3,
+                ygap=3,
+                hoverongaps=False,
+                hoverinfo="skip",
+            )
         )
-        row_3 = np.concatenate([nones, self.state[self.faces["D"]], nones, nones], axis=1)
-
-        net = np.concatenate([row_1, row_2, row_3], axis=0)
-
-        fig = px.imshow(
-            net,
-            color_continuous_scale=[self.color_to_rgb[self.color[i]] for i in range(6)],
-            zmin=0,
-            zmax=5,
-        )
-        fig.update_layout(shapes=self._add_grid_lines())
-
-        fig.update_traces(hoverongaps=False)
         fig.update_layout(
-            plot_bgcolor="white",
-            paper_bgcolor="white",
-            coloraxis_showscale=False,
-            xaxis=dict(fixedrange=True),
-            yaxis=dict(fixedrange=True),
+            shapes=outlines,
+            margin=dict(l=8, r=8, t=8, b=8),
+            plot_bgcolor="rgba(0,0,0,0)",
+            paper_bgcolor="rgba(0,0,0,0)",
+            uirevision="cube",
         )
-
-        fig.update_xaxes(showticklabels=False)
-        fig.update_yaxes(showticklabels=False)
+        fig.update_xaxes(visible=False, fixedrange=True, constrain="domain")
+        fig.update_yaxes(visible=False, fixedrange=True, autorange="reversed", scaleanchor="x")
 
         return fig
 
-    def _calculate_corners(
-        self, center: NDArray[np.float64], u_vec: NDArray[np.float64], v_vec: NDArray[np.float64]
-    ) -> list[NDArray[np.float64]]:
-        """Calculate corners of stickers in 3D visualisations.
-
-        Parameters
-        ----------
-        center : NDArray[np.float64]
-            Center coordinates of the square in 3D.
-        u_vec : NDArray[np.float64]
-            Vector drawn from center of the square to its border so that u_vec is perpendicular to v_vec.
-        v_vec : NDArray[np.float64]
-            Vector drawn from center of the square to its border so that v_vec is perpendicular to u_vec.
-
-        Returns
-        -------
-        corners : list[NDArray[np.float64]]
-            Corner coordinates in 3D.
-        """
-        corners = [
-            center - u_vec / 2 - v_vec / 2,
-            center + u_vec / 2 - v_vec / 2,
-            center + u_vec / 2 + v_vec / 2,
-            center - u_vec / 2 + v_vec / 2,
-        ]
-
-        return corners
-
-    def _create_sticker(self, corners: list[NDArray[np.float64]], color: str) -> go.Mesh3d:
-        """Create a flat square in 3D space.
-
-        Parameters
-        ----------
-        corners : list[NDArray[np.float64]]
-            Corner coordinates in 3D.
-        color : str
-            Color of the square.
-
-        Returns
-        -------
-        Mesh3d
-            A square with given color and corners in 3D space.
-        """
-        x, y, z = zip(*corners)
-
-        return go.Mesh3d(
-            x=x,
-            y=y,
-            z=z,
-            i=[0, 0],
-            j=[1, 2],
-            k=[2, 3],
-            color=color,
-            opacity=1.0,
-            flatshading=True,
-            showscale=False,
-        )
-
-    def _create_border_lines(self, corners: list[NDArray[np.float64]]) -> go.Scatter3d:
-        """Create black border lines for a square using Scatter3d.
-
-        Parameters
-        ----------
-        corners : list[NDArray[np.float64]]
-            Corner coordinates in 3D.
-
-        Returns
-        -------
-        Scatter3d
-            A black square outline with given corners in 3D space.
-        """
-        x, y, z = zip(*corners)
-        x += (x[0],)
-        y += (y[0],)
-        z += (z[0],)
-
-        return go.Scatter3d(
-            x=x,
-            y=y,
-            z=z,
-            mode="lines",
-            line=dict(color="black", width=6),
-            hoverinfo="none",
-            showlegend=False,
-        )
-
     def draw_cube_3D(self) -> Figure:
         """Create a 3D cube visualisation.
+
+        The whole cube is drawn with two traces: a dark cube body and one mesh holding every sticker.
+        The gaps between the inset stickers show the body, so no border lines are needed.
 
         Returns
         -------
         fig : Figure
             3D representation of a cube.
         """
-        face_defs = {
-            0: (np.array([0, 0, 1]), np.array([1, 0, 0]), np.array([0, 1, 0])),
-            1: (np.array([0, 0, -1]), np.array([1, 0, 0]), np.array([0, -1, 0])),
-            2: (np.array([1, 0, 0]), np.array([0, -1, 0]), np.array([0, 0, -1])),
-            3: (np.array([-1, 0, 0]), np.array([0, 1, 0]), np.array([0, 0, -1])),
-            4: (np.array([0, 1, 0]), np.array([1, 0, 0]), np.array([0, 0, -1])),
-            5: (np.array([0, -1, 0]), np.array([-1, 0, 0]), np.array([0, 0, -1])),
-        }
-        fig_data = []
+        n = self.n
+        palette = self._palette()
+        x, y, z, i, j, k, order = _sticker_geometry(n)
 
-        for face in range(6):
-            normal, u_dir, v_dir = face_defs[face]
-            for i in range(self.n):
-                for j in range(self.n):
-                    offset_u = -(i - (self.n - 1) / 2)
-                    offset_v = j - (self.n - 1) / 2
-                    center = normal * (self.n / 2) + u_dir * offset_u + v_dir * offset_v
+        sticker_colors = []
+        for face, row, col in order:
+            color = palette[self.state[face, row, col]]
+            sticker_colors += [color, color]
 
-                    corners = self._calculate_corners(center, u_dir, v_dir)
-                    color = self.color_to_rgb[self.color[self.state[face, j, i]]]
+        stickers = go.Mesh3d(
+            x=x,
+            y=y,
+            z=z,
+            i=i,
+            j=j,
+            k=k,
+            facecolor=sticker_colors,
+            flatshading=True,
+            lighting=dict(ambient=0.8, diffuse=0.45, specular=0.1, roughness=0.8, fresnel=0.0),
+            hoverinfo="skip",
+            showlegend=False,
+        )
 
-                    fig_data.append(self._create_sticker(corners, color))
-                    fig_data.append(self._create_border_lines(corners))
+        bx, by, bz, bi, bj, bk = _body_geometry(n)
+        body = go.Mesh3d(
+            x=bx,
+            y=by,
+            z=bz,
+            i=bi,
+            j=bj,
+            k=bk,
+            color=BODY_COLOR,
+            flatshading=True,
+            lighting=dict(ambient=0.9, diffuse=0.2, specular=0.0),
+            hoverinfo="skip",
+            showlegend=False,
+        )
 
-        fig = go.Figure(data=fig_data)
-
+        axis = dict(visible=False, range=[-n / 2 - 0.8, n / 2 + 0.8])
+        fig = go.Figure(data=[body, stickers])
         fig.update_layout(
             scene=dict(
-                xaxis=dict(visible=False),
-                yaxis=dict(visible=False),
-                zaxis=dict(visible=False),
+                xaxis=axis,
+                yaxis=axis,
+                zaxis=axis,
                 aspectmode="cube",
+                camera=dict(eye=CAMERA_EYE, up=dict(x=0, y=0, z=1), projection=dict(type="perspective")),
             ),
             margin=dict(l=0, r=0, t=0, b=0),
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+            showlegend=False,
+            uirevision="cube",
         )
 
         return fig
+
+
+# Look of the 3D cube
+BODY_COLOR = "#0d0f14"
+STICKER_SCALE = 0.9
+BODY_INSET = 0.04
+CAMERA_EYE = dict(x=-1.35, y=1.5, z=1.15)
+
+# (normal, u direction, v direction) of each face in the order U, D, L, R, F, B
+_FACE_DEFS = {
+    0: (np.array([0, 0, 1]), np.array([1, 0, 0]), np.array([0, 1, 0])),
+    1: (np.array([0, 0, -1]), np.array([1, 0, 0]), np.array([0, -1, 0])),
+    2: (np.array([1, 0, 0]), np.array([0, -1, 0]), np.array([0, 0, -1])),
+    3: (np.array([-1, 0, 0]), np.array([0, 1, 0]), np.array([0, 0, -1])),
+    4: (np.array([0, 1, 0]), np.array([1, 0, 0]), np.array([0, 0, -1])),
+    5: (np.array([0, -1, 0]), np.array([-1, 0, 0]), np.array([0, 0, -1])),
+}
+
+
+@lru_cache(maxsize=None)
+def _sticker_geometry(n: int) -> tuple[list[float], list[float], list[float], list[int], list[int], list[int], list[tuple[int, int, int]]]:
+    """Build the sticker mesh of an n x n cube (it does not depend on the colors).
+
+    Parameters
+    ----------
+    n : int
+        Number of cube layers.
+
+    Returns
+    -------
+    x, y, z, i, j, k, order : tuple
+        Vertex coordinates, triangle indices and the (face, row, column) of every sticker in mesh order.
+    """
+    vertices = []
+    i, j, k, order = [], [], [], []
+
+    for face in range(6):
+        normal, u_dir, v_dir = _FACE_DEFS[face]
+        for u in range(n):
+            for v in range(n):
+                center = normal * (n / 2) + u_dir * -(u - (n - 1) / 2) + v_dir * (v - (n - 1) / 2)
+                half_u, half_v = u_dir * STICKER_SCALE / 2, v_dir * STICKER_SCALE / 2
+
+                base = len(vertices)
+                vertices += [center - half_u - half_v, center + half_u - half_v, center + half_u + half_v, center - half_u + half_v]
+                i += [base, base]
+                j += [base + 1, base + 2]
+                k += [base + 2, base + 3]
+                order.append((face, v, u))
+
+    x, y, z = (list(map(float, axis)) for axis in zip(*vertices))
+
+    return x, y, z, i, j, k, order
+
+
+@lru_cache(maxsize=None)
+def _body_geometry(n: int) -> tuple[list[float], list[float], list[float], list[int], list[int], list[int]]:
+    """Build the dark cube body that sits just behind the stickers.
+
+    Parameters
+    ----------
+    n : int
+        Number of cube layers.
+
+    Returns
+    -------
+    x, y, z, i, j, k : tuple
+        Vertex coordinates and triangle indices of a cube.
+    """
+    h = n / 2 - BODY_INSET
+    corners = [(sx * h, sy * h, sz * h) for sz in (-1, 1) for sy in (-1, 1) for sx in (-1, 1)]
+    quads = [(0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5)]
+
+    i, j, k = [], [], []
+    for a, b, c, d in quads:
+        i += [a, a]
+        j += [b, c]
+        k += [c, d]
+
+    x, y, z = (list(axis) for axis in zip(*corners))
+
+    return x, y, z, i, j, k
