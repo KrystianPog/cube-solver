@@ -1,315 +1,236 @@
-import os
-from typing import Tuple
+"""AI solver for the 3 x 3 Rubik's cube."""
+
+from pathlib import Path
 
 import numpy as np
 from numpy.typing import NDArray
 
-# Disable tensorflow warnings
-os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
-os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
+from Solvers import engine
 
-from tensorflow.keras import Sequential
-# from tensorflow.keras.activations import relu, softmax
-from tensorflow.keras.callbacks import EarlyStopping, ModelCheckpoint, TensorBoard
-from tensorflow.keras.layers import Dense, Input
-
-from Cube import Cube
-from Solvers import Kociemba
+MODEL_PATH = Path(__file__).parent / "models" / "ai_solver.npz"
+BALL_PATH = Path(__file__).parent / "lookup_tables" / "lookup_table_ball.npz"
+BALL_DEPTH = 5
 
 
-class AiSolver:
-    """IDA* solver for the Rubik's cube.
+def one_hot(states: NDArray) -> NDArray[np.float32]:
+    """Encode states as the one-hot vector of the network (which piece sits in which slot, with its orientation)."""
+    indices = engine.feature_indices(states)
+    encoded = np.zeros((len(indices), engine.NUM_FEATURES), dtype=np.float32)
+    encoded[np.arange(len(indices))[:, None], indices] = 1.0
+    return encoded
+
+
+class ValueNetwork:
+    """Fully connected network with ReLU activations that outputs the estimated number of moves to solve a state.
 
     Parameters
     ----------
-    training_size : int, default=100000
-        Integer representing the size of training data.
-    batch_size : int, default=512
-        Integer representing the size of one batch.
-    epochs : int, default=10
-        Integer representing the number of epochs.
+    weights : list[ndarray]
+        Weight matrices and bias vectors in the order ``[W1, b1, W2, b2, ...]``.
+    """
+
+    def __init__(self, weights: list[NDArray]) -> None:
+        """Initialize the network."""
+        self.weights = [np.asarray(w, dtype=np.float32) for w in weights]
+
+    @classmethod
+    def load(cls, path: Path = MODEL_PATH) -> "ValueNetwork":
+        """Load the network from a ``.npz`` file."""
+        with np.load(path) as file:
+            count = len([name for name in file.files if name.startswith("w")])
+            return cls([file[f"{kind}{i}"] for i in range(count) for kind in ("w", "b")])
+
+    def save(self, path: Path = MODEL_PATH) -> None:
+        """Save the network to a ``.npz`` file."""
+        path.parent.mkdir(parents=True, exist_ok=True)
+        arrays = {}
+        for i in range(len(self.weights) // 2):
+            arrays[f"w{i}"] = self.weights[2 * i].astype(np.float16)
+            arrays[f"b{i}"] = self.weights[2 * i + 1].astype(np.float16)
+        np.savez_compressed(path, **arrays)
+
+    def predict(self, states: NDArray, batch_size: int = 8192) -> NDArray[np.float32]:
+        """Estimate the number of moves needed to solve each state of a batch."""
+        out = []
+        for start in range(0, len(states), batch_size):
+            x = one_hot(states[start : start + batch_size])
+            for i in range(0, len(self.weights) - 2, 2):
+                x = np.maximum(x @ self.weights[i] + self.weights[i + 1], 0.0)
+            out.append((x @ self.weights[-2] + self.weights[-1])[:, 0])
+        return np.concatenate(out) if out else np.empty(0, dtype=np.float32)
+
+
+def build_ball(depth: int = BALL_DEPTH) -> tuple[NDArray[np.uint64], NDArray[np.uint8]]:
+    """List all states within ``depth`` moves of the solved cube.
+
+    Returns
+    -------
+    hashes, depths : tuple of ndarray
+        Sorted hashes of the states and their exact distance to the solved cube.
+    """
+    perms = engine.move_permutations(3)
+    frontier = engine.solved_state(3)[None]
+    hashes = engine.state_hash(frontier)
+    depths = np.zeros(1, dtype=np.uint8)
+
+    for distance in range(1, depth + 1):
+        children = np.concatenate([frontier[:, perm] for perm in perms])
+        child_hashes, first = np.unique(engine.state_hash(children), return_index=True)
+        new = ~np.isin(child_hashes, hashes)
+        frontier = children[first[new]]
+        hashes = np.concatenate([hashes, child_hashes[new]])
+        depths = np.concatenate([depths, np.full(int(new.sum()), distance, dtype=np.uint8)])
+
+    order = np.argsort(hashes)
+    return hashes[order], depths[order]
+
+
+def load_ball() -> tuple[NDArray[np.uint64], NDArray[np.uint8]]:
+    """Load the table of states near the solved cube from the cache, or build it and cache it."""
+    try:
+        with np.load(BALL_PATH) as file:
+            return file["hashes"], file["depths"]
+    except (OSError, ValueError, KeyError):
+        pass
+
+    hashes, depths = build_ball()
+    try:
+        BALL_PATH.parent.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(BALL_PATH, hashes=hashes, depths=depths)
+    except OSError:
+        pass
+
+    return hashes, depths
+
+
+class AiSolver:
+    """Beam search guided by a neural network, for the 3 x 3 Rubik's cube.
+
+    Parameters
+    ----------
+    beam_width : int, default=512
+        Number of states kept at every step of the search.
+    max_steps : int, default=20
+        Maximum number of search steps. Solutions have at most ``max_steps + BALL_DEPTH`` moves.
+    model_path : Path, default=MODEL_PATH
+        File with the trained network.
 
     Attributes
     ----------
-    model_name : str
-        Name of the saved model.
-    data_path : str
-        Path to the file containing train data.
-    log_directory : str
-        Path to the directory containing the logs of trained model.
-    checkpoint_path : str
-        Path to the file with weights of trained model.
-    model : Sequential
-        Model of the network.
     moves_to_solve : list[str]
-        List of moves needed to solve a given state.
-    possible_moves : list[str]
-        List of possible moves that can be applied to the cube.
+        Moves of the last solution.
     """
 
-    def __init__(self, training_size: int = 100000, batch_size: int = 512, epochs: int = 10):
-        """Initialize the AI solver.
+    def __init__(self, beam_width: int = 512, max_steps: int = 20, model_path: Path = MODEL_PATH) -> None:
+        """Initialize the solver."""
+        self.beam_width = beam_width
+        self.max_steps = max_steps
+        self.model_path = model_path
+        self.moves_to_solve: list[str] = []
 
-        Parameters
-        ----------
-        training_size : int, default=100000
-            Integer representing the size of training data.
-        batch_size : int, default=512
-            Integer representing the size of one batch.
-        epochs : int, default=10
-            Integer representing the number of epochs.
-        """
-        self.training_size = training_size
-        self.batch_size = batch_size
-        self.epochs = epochs
-
-        self.model_name = f"Rubiks_cube_nn_{training_size}"
-        self.data_path = f"src/Solvers/Training_sets/data_{training_size}.npy"
-        self.log_directory = f"src/Solvers/Training_logs/{self.model_name}"
-        self.checkpoint_path = "src/Solvers/Training_logs/Checkpoint/checkpoint.weights.h5"
-
-        self.model = self.get_trained_model()
-
-        self.moves_to_solve = []
-        self.possible_moves = [
-            "F",
-            "R",
-            "U",
-            "B",
-            "L",
-            "D",
-            "F'",
-            "R'",
-            "U'",
-            "B'",
-            "L'",
-            "D'",
-            "F2",
-            "R2",
-            "U2",
-            "B2",
-            "L2",
-            "D2",
-        ]
+        self._network: ValueNetwork | None = None
+        self._ball: tuple[NDArray, NDArray] | None = None
 
     def reset(self) -> None:
-        """Reset the solver."""
+        """Forget the last solution."""
         self.moves_to_solve = []
 
-    def _get_scramble(self) -> list[str]:
-        """Get a random scramble of the cube.
+    def warm_up(self) -> None:
+        """Load (or build) everything the solver needs."""
+        self._prepare()
 
-        Returns
-        -------
-        scramble : list[str]
-            List containing the moves taken to scramble the cube.
-        """
-        scramble_length = np.random.random_integers(20)
-        cube = Cube()
+    def _prepare(self) -> None:
+        if self._network is None:
+            self._network = ValueNetwork.load(self.model_path)
+        if self._ball is None:
+            self._ball = load_ball()
 
-        while cube.is_solved():
-            scramble = cube.generate_scramble(scramble_length)
-            cube.execute_scramble(scramble)
+    def _distance(self, hashes: NDArray) -> NDArray[np.int64]:
+        """Exact distance of states within the table, -1 for all other states."""
+        table, depths = self._ball
+        position = np.minimum(np.searchsorted(table, hashes), len(table) - 1)
+        return np.where(table[position] == hashes, depths[position].astype(np.int64), -1)
 
-        return scramble
+    def _finish(self, state: NDArray, distance: int) -> list[int]:
+        """Moves from a state of the table down to the solved cube."""
+        perms = engine.move_permutations(3)
+        path = []
+        while distance > 0:
+            children = state[perms]
+            move = int(np.nonzero(self._distance(engine.state_hash(children)) == distance - 1)[0][0])
+            path.append(move)
+            state, distance = children[move], distance - 1
+        return path
 
-    def _get_solution(self, scramble: list[str]) -> Tuple[str, list[str]]:
-        """Geta a solution to a given scramble using Kociemba solver.
-
-        Parameters
-        ----------
-        scramble : list[str]
-            List containing the moves taken to scramble the cube.
-
-        Returns
-        -------
-        state_str, moves_to_solve : Tuple[str, list[str]]
-            Tuple containing state of scrambled cube and the moves to solve it.
-        """
-        cube = Cube()
-        cube.execute_scramble(scramble)
-
-        solver = Kociemba()
-        solver.run(cube.g1_state, cube.state_to_str())
-
-        state_str = cube.state_to_str()
-        moves_to_solve = solver.moves_to_solve
-
-        return state_str, moves_to_solve
-
-    def _generate_data(self) -> NDArray[np.uint8]:
-        """Generate the data for training AI solver.
-
-        Returns
-        -------
-        data : NDArray[np.uint8]
-            Array of features and target lables combined.
-        """
-        print("Dataset for AI solver is generating")
-        data = np.empty(shape=(self.training_size, 55), dtype=np.uint8)
-
-        iteration = 0
-        while iteration < self.training_size:
-            scramble = self._get_scramble()
-            state_str, moves_to_solve = self._get_solution(scramble)
-
-            if moves_to_solve:
-                print(f"Success nr: {iteration}")
-                data[iteration, :54] = np.array(list(state_str), dtype=np.uint8)
-                data[iteration, -1] = self.possible_moves.index(moves_to_solve[0])
-                iteration += 1
-
-        print("Done!")
-        np.save(self.data_path, data)
-
-        return data
-
-    def _get_data(self) -> Tuple[NDArray[np.uint8], NDArray[np.uint8]]:
-        """Load data then return features and labels.
-
-        Returns
-        -------
-        X, Y : Tuple[NDArray[np.uint8], NDArray[np.uint8]]
-            The tuple of features and target lables.
-        """
-        try:
-            data = np.load(self.data_path).astype(np.uint8)
-
-        except:
-            data = self._generate_data()
-
-        X = data[:, :54]
-        Y = data[:, 54]
-
-        return X, Y
-
-    def _create_model(self) -> Sequential:
-        """Define model layers and compile model.
-
-        Returns
-        -------
-        model : Sequential
-            Model to solve the cube.
-        """
-        model = Sequential(
-            [
-                Input(shape=(54,)),
-                Dense(units=4096, activation="relu", name="dense_0"),
-                Dense(units=2048, activation="relu", name="dense_1"),
-                Dense(units=1024, activation="relu", name="dense_2"),
-                Dense(units=512, activation="relu", name="dense_3"),
-                Dense(units=256, activation="relu", name="dense_4"),
-                Dense(units=128, activation="relu", name="dense_5"),
-                Dense(units=64, activation="relu", name="dense_6"),
-                Dense(units=32, activation="relu", name="dense_7"),
-                Dense(units=18, activation="softmax", name="dense_8"),
-            ]
-        )
-
-        model.compile(loss="sparse_categorical_crossentropy", optimizer="adam", metrics=["accuracy"])
-
-        return model
-
-    def _get_callbacks(self) -> Tuple[ModelCheckpoint, EarlyStopping, TensorBoard]:
-        """Get callbacks for fitting the model.
-
-        Returns
-        -------
-        checkpoint, earlyStopping, tensorboard : Tuple[ModelCheckpoint, EarlyStopping, TensorBoard]
-            The tuple of checkpoint, earlyStopping and tensorboard.
-        """
-        checkpoint = ModelCheckpoint(
-            filepath=self.checkpoint_path, monitor="val_loss", verbose=1, save_weights_only=True, save_best_only=True
-        )
-        early_stopping = EarlyStopping(monitor="val_loss", patience=3, verbose=1)
-        tensorboard = TensorBoard(log_dir=self.log_directory)
-
-        return checkpoint, early_stopping, tensorboard
-
-    def _train_model(self) -> Sequential:
-        """Trains the model.
-
-        Returns
-        -------
-        model : Sequential
-            Trained model to solve the cube.
-        """
-        X, Y = self._get_data()
-        callbacks = self._get_callbacks()
-
-        model = self._create_model()
-
-        model.fit(x=X, y=Y, epochs=self.epochs, batch_size=self.batch_size, validation_split=0.01, callbacks=callbacks)
-        model.summary()
-
-        return model
-
-    def get_trained_model(self) -> Sequential:
-        """Get the previously trained model or train the model if necesary.
-
-        Returns
-        -------
-        model : Sequential
-            Trained model to solve the cube.
-        """
-        try:
-            model = self._create_model()
-            model.load_weights(self.checkpoint_path)
-
-        except:
-            model = self._train_model()
-
-        return model
-
-    def _predict_move(self, state_str: str) -> str:
-        """Predict the next move in a given cube state.
+    def run(self, state_string: str) -> list[str]:
+        """Try to solve a 3 x 3 cube.
 
         Parameters
         ----------
         state_string : str
-            String representing the current state of the cube.
+            Cube state in the format of ``Cube.state_to_str()``.
 
         Returns
         -------
-        move : str
-            Predicted move.
+        list[str]
+            Moves that solve the cube. Empty if the cube is already solved or no solution was found.
         """
-        flatten_state = np.array(list(state_str), dtype=np.uint8)
-        stickers = np.reshape(flatten_state, (1, 54))
+        self._prepare()
+        self.moves_to_solve = []
 
-        pred = np.argmax(self.model.predict(stickers, verbose=0), axis=-1)
-        move = self.possible_moves[int(pred)]
+        start = engine.state_to_array(state_string)
+        if len(start) != 54:
+            return []
+        try:
+            engine.decode(start)
+        except ValueError:
+            return []
 
-        return move
+        perms = engine.move_permutations(3)
+        frontier = start[None]
+        seen = engine.state_hash(frontier)
+        layers: list[tuple[NDArray, NDArray]] = []
 
-    def run(self, state_str: str, max_iter: int = 50):
-        """Solve the rubix cube using AI solver.
+        for step in range(self.max_steps + 1):
+            distance = self._distance(engine.state_hash(frontier))
+            hit = np.nonzero(distance >= 0)[0]
+            if len(hit):
+                best = int(hit[np.argmin(distance[hit])])
+                path = []
+                index = best
+                for parent, move in reversed(layers):
+                    path.append(int(move[index]))
+                    index = int(parent[index])
+                moves = path[::-1] + self._finish(frontier[best], int(distance[best]))
 
-        Parameters
-        ----------
-        state_string : str
-            String representing the current state of the cube.
-        max_iter : int, default=50
-            Max number of tries in searching for solution.
-
-        Returns
-        -------
-        solution : list[str]
-            List containing the moves taken to solve the cube.
-        """
-        cube = Cube(state=state_str)
-        current_state = cube.state_to_str()
-
-        iteration = 0
-        while not cube.is_solved():
-            move = self._predict_move(current_state)
-            self.moves_to_solve.append(move)
-
-            cube.apply_move(move)
-            current_state = cube.state_to_str()
-
-            iteration += 1
-            if iteration > max_iter:
+                check = start
+                for move in moves:
+                    check = engine.apply_move(check, move)
+                if np.array_equal(check, engine.solved_state(3)):
+                    self.moves_to_solve = [engine.MOVES[m] for m in moves]
+                    return list(self.moves_to_solve)
                 return []
 
-        return self.moves_to_solve
+            if step == self.max_steps:
+                break
+
+            children = np.concatenate([frontier[:, perm] for perm in perms])
+            parent = np.tile(np.arange(len(frontier)), len(perms))
+            move = np.repeat(np.arange(len(perms)), len(frontier))
+
+            child_hashes, first = np.unique(engine.state_hash(children), return_index=True)
+            is_new = ~np.isin(child_hashes, seen)
+            if not is_new.any():
+                break
+            seen = np.concatenate([seen, child_hashes[is_new]])
+            fresh = first[is_new]
+            children, parent, move = children[fresh], parent[fresh], move[fresh]
+
+            if (self._distance(engine.state_hash(children)) < 0).all() and len(children) > self.beam_width:
+                keep = np.argpartition(self._network.predict(children), self.beam_width)[: self.beam_width]
+                children, parent, move = children[keep], parent[keep], move[keep]
+
+            layers.append((parent, move))
+            frontier = children
+
+        return []

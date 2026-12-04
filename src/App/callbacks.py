@@ -1,12 +1,14 @@
+import time
+
 import dash
 from dash import ALL, Dash, Input, Output, State
 
 from Cube import Cube
-from Solvers import AiSolver, IdaStar, Kociemba
+from Solvers import AiSolver, Kociemba, TwoByTwo
 
 cube = Cube()
 ai_solver = AiSolver()
-ida_star = IdaStar()
+two_by_two = TwoByTwo()
 kociemba = Kociemba()
 
 
@@ -25,8 +27,14 @@ def callbacks(app: Dash) -> None:
     def on_page_load(n_intervals):
         if n_intervals == 1:
             cube.reset()
-            ida_star.reset()
+
+            ai_solver.reset()
+            two_by_two.reset()
             kociemba.reset()
+
+            print("Loading solvers...")
+            for solver in (ai_solver, two_by_two, kociemba):
+                solver.warm_up()
 
     @app.callback(
         Output("input-scramble-length", "value"),
@@ -85,9 +93,37 @@ def callbacks(app: Dash) -> None:
 
         return current_camera
 
+    def solve(cube_size: int) -> str:
+        """Find a solution for the current cube. Returns the message to show."""
+        if cube.is_solved():
+            return "The cube is already solved."
+
+        start = time.perf_counter()
+        if cube_size == 2:
+            moves = two_by_two.run(cube.state_to_str())
+            return f"Shortest solution: {len(moves)} moves ({time.perf_counter() - start:.2f} s)."
+
+        if cube_size == 3:
+            moves = ai_solver.run(cube.state_to_str())
+            if moves:
+                return f"The AI solver found a {len(moves)}-move solution in {time.perf_counter() - start:.1f} s."
+
+            ai_solver.reset()
+            moves = kociemba.run(cube.state_to_str())
+            if moves:
+                return f"The AI solver found nothing in time, so Kociemba's algorithm solved it in {len(moves)} moves."
+
+            return "This cube can't be solved (is it a legal state?)."
+
+        else:
+            cube.solve()
+
+            return "Solving cubes larger than 3x3 isn't supported yet."
+
     @app.callback(
         Output("cube-graph", "figure"),
         Output("animation-interval", "disabled"),
+        Output("solve-status", "children"),
         Input("select-cube-view", "value"),
         Input("select-cube-size", "value"),
         State("camera-store", "data"),
@@ -115,10 +151,14 @@ def callbacks(app: Dash) -> None:
         except:
             triggered_id = str(ctx.triggered_id)
 
+        status = dash.no_update
+        if triggered_id in ("select-cube-size", "btn-scramble") or triggered_id.startswith("btn-") and triggered_id not in ("btn-solve", "btn-generate-scramble"):
+            status = ""
+
         if triggered_id == "select-cube-size":
             cube.reset(cube_size)
             ai_solver.reset()
-            ida_star.reset()
+            two_by_two.reset()
             kociemba.reset()
 
         if triggered_id.startswith("btn-"):
@@ -130,42 +170,7 @@ def callbacks(app: Dash) -> None:
                 cube.execute_scramble(scramble)
 
             elif action == "solve":
-                print("Solving")
-                if cube_size == 2:
-                    moves_to_solve = ida_star.run(cube.state_to_str())
-
-                    if moves_to_solve:
-                        print("Found solution using IDA* solver")
-                        print(" ".join(moves_to_solve))
-
-                    else:
-                        print("Solved using fallback to reseting")
-                        cube.solve()
-                        ida_star.reset()
-
-                elif cube_size == 3:
-                    moves_to_solve = ai_solver.run(cube.state_to_str())
-
-                    if moves_to_solve:
-                        print("Found solution using AI solver")
-                        print(" ".join(moves_to_solve))
-
-                    else:
-                        ai_solver.reset()
-                        moves_to_solve = kociemba.run(cube.state_to_str(), cube.g1_state)
-
-                        if moves_to_solve:
-                            print("Found solution using Kociemba solver")
-                            print(" ".join(moves_to_solve))
-
-                        else:
-                            print("Solved using fallback to reseting")
-                            cube.solve()
-                            kociemba.reset()
-
-                else:
-                    print("Solved using fallback to reseting")
-                    cube.solve()
+                status = solve(cube_size)
 
             else:
                 move = action.replace("-prime", "'")
@@ -175,9 +180,9 @@ def callbacks(app: Dash) -> None:
             disable_animation = False
             cube.apply_move(ai_solver.moves_to_solve.pop(0))
 
-        elif ida_star.moves_to_solve and (triggered_id == "animation-interval" or triggered_id == "btn-solve"):
+        elif two_by_two.moves_to_solve and (triggered_id == "animation-interval" or triggered_id == "btn-solve"):
             disable_animation = False
-            cube.apply_move(ida_star.moves_to_solve.pop(0))
+            cube.apply_move(two_by_two.moves_to_solve.pop(0))
 
         elif kociemba.moves_to_solve and (triggered_id == "animation-interval" or triggered_id == "btn-solve"):
             disable_animation = False
@@ -186,7 +191,7 @@ def callbacks(app: Dash) -> None:
         else:
             disable_animation = True
             ai_solver.reset()
-            ida_star.reset()
+            two_by_two.reset()
             kociemba.reset()
 
         if cube_dimentions == 2:
@@ -198,7 +203,7 @@ def callbacks(app: Dash) -> None:
         if camera_state:
             fig.update_layout(scene_camera=camera_state)
 
-        return fig, disable_animation
+        return fig, disable_animation, status
 
     @app.callback(
         Output("cube-graph", "config"),

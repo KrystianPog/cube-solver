@@ -146,6 +146,7 @@ def layout() -> html.Div:
                                     ],
                                     className="actions",
                                 ),
+                                html.P(id="solve-status", className="solve-status", **{"aria-live": "polite"}),
                             ),
                             _section(
                                 "Turn it yourself",
