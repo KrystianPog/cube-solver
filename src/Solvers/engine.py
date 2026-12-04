@@ -5,7 +5,7 @@ from functools import lru_cache
 import numpy as np
 from numpy.typing import NDArray
 
-from Cube import Cube
+from cube import Cube
 
 # Face order of the solvers. A move has index 3 * face + power (power: 0 = clockwise, 1 = half turn, 2 = counter-clockwise).
 FACES = "URFDLB"

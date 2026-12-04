@@ -1,3 +1,3 @@
-from .App import callbacks, layout
-from .Cube import Cube
-from .Solvers import AiSolver, Kociemba, TwoByTwo
+from .app import callbacks, layout
+from .cube import Cube
+from .solvers import AiSolver, Kociemba, TwoByTwo

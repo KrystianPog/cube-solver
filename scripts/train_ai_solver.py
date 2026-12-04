@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 
 
-from src.Solvers import engine
-from src.Solvers.ai_solver import BALL_DEPTH, MODEL_PATH, ValueNetwork, load_ball, one_hot
+from src.solvers import engine
+from src.solvers.ai_solver import BALL_DEPTH, MODEL_PATH, ValueNetwork, load_ball, one_hot
 
 
 def random_walks(rng: np.random.RandomState, n_walks: int, length: int) -> tuple[np.ndarray, np.ndarray]:

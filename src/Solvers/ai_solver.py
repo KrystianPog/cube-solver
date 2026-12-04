@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 from numpy.typing import NDArray
 
-from Solvers import engine
+from solvers import engine
 
 MODEL_PATH = Path(__file__).parent / "models" / "ai_solver.npz"
 BALL_PATH = Path(__file__).parent / "lookup_tables" / "lookup_table_ball.npz"

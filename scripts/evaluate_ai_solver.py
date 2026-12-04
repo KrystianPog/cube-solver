@@ -11,8 +11,8 @@ from pathlib import Path
 
 import numpy as np
 
-from src.Cube import Cube
-from src.Solvers import AiSolver
+from src.cube import Cube
+from src.solvers import AiSolver
 
 
 def main() -> None:

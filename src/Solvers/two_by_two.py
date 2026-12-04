@@ -3,7 +3,7 @@
 import numpy as np
 from numpy.typing import NDArray
 
-from Solvers import engine
+from solvers import engine
 
 N = 2
 BALL_DEPTH = 5

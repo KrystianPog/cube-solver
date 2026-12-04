@@ -2,7 +2,7 @@
 
 from dash import Dash
 
-from App import callbacks, layout
+from app import callbacks, layout
 
 app = Dash(__name__)
 

@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 from numpy.typing import NDArray
 
-from Solvers import engine
+from solvers import engine
 
 TABLE_PATH = Path(__file__).parent / "lookup_tables" / "lookup_table_kociemba.npz"
 

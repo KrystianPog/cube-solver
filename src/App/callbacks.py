@@ -3,8 +3,8 @@ import time
 import dash
 from dash import ALL, Dash, Input, Output, State
 
-from Cube import Cube
-from Solvers import AiSolver, Kociemba, TwoByTwo
+from cube import Cube
+from solvers import AiSolver, Kociemba, TwoByTwo
 
 cube = Cube()
 ai_solver = AiSolver()

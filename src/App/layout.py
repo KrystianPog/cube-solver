@@ -2,7 +2,7 @@
 
 from dash import dcc, html
 
-from Cube import Cube
+from cube import Cube
 
 FACES = ["U", "R", "F", "D", "L", "B"]
 SUFFIXES = ["", "'", "2"]
